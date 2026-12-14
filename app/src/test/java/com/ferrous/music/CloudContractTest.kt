@@ -43,6 +43,15 @@ class CloudContractTest {
         assertEquals("low", feed.getJSONObject(1).getString("id"))
     }
 
+    @Test fun campaignArtworkAndPlacementAreRestricted() {
+        assertTrue(CloudContract.campaignArtwork("https://i.scdn.co/image/test"))
+        assertTrue(CloudContract.campaignArtwork("https://store.public.blob.vercel-storage.com/art.webp"))
+        assertFalse(CloudContract.campaignArtwork("https://i.scdn.co.example.com/art"))
+        assertFalse(CloudContract.campaignArtwork("http://i.scdn.co/art"))
+        assertFalse(CloudContract.campaignArtwork("https://i.scdn.co:8443/art"))
+        assertTrue(CloudContract.campaignPlacement(JSONObject(), "home"))
+        assertFalse(CloudContract.campaignPlacement(JSONObject().put("placement","home"), "startup"))
+    }
     @Test fun linksAreHttpsAndUpdatesUseOfficialReleasePath() {
         assertFalse(CloudContract.httpsLink("javascript:alert(1)"))
         assertFalse(CloudContract.httpsLink("https://user@example.org/path"))

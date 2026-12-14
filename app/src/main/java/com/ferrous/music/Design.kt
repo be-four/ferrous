@@ -28,7 +28,7 @@ internal fun Context.dp(size: Float) = size * resources.displayMetrics.density
 internal const val MATCH = -1
 internal const val WRAP = -2
 
-internal class Palette(val light: Boolean, accentName: String = "copper", theme: String = "dark") {
+internal class Palette(val light: Boolean, accentName: String = "lavender", theme: String = "dark") {
     private val surfaces = when (theme) {
         "oled" -> listOf("#000000", "#111113", "#222225", "#72727C")
         "midnight" -> listOf("#0B1422", "#142136", "#20324B", "#596E8D")
@@ -261,6 +261,7 @@ internal object Art {
         val connection = (URL(url).openConnection() as javax.net.ssl.HttpsURLConnection).apply {
             connectTimeout = 5000
             readTimeout = 6000
+            if (CloudContract.campaignArtwork(url)) instanceFollowRedirects = false
         }
         val bytes = try {
             connection.inputStream.use { input ->

@@ -26,7 +26,7 @@ internal class CloudError(val code: Int, message: String) : Exception(message)
 
 internal object CloudContract {
     const val backend = "https://ferrous-backend-liard.vercel.app/api/v1"
-    const val version = "1.22.0"
+    const val version = "1.23.0"
     const val batchSize = 50
     private fun hash(value: String) = MessageDigest.getInstance("SHA-256").digest(value.toByteArray()).joinToString("") { "%02x".format(it) }
     private fun safeId(value: String) = if (value.matches(Regex("[A-Za-z0-9:_-]{1,128}"))) value else "id:" + hash(value)
@@ -51,6 +51,15 @@ internal object CloudContract {
     fun httpsLink(value: String): Boolean = runCatching {
         val uri = java.net.URI(value); uri.scheme == "https" && !uri.host.isNullOrBlank() && uri.userInfo == null
     }.getOrDefault(false)
+    fun campaignArtwork(value: String): Boolean = httpsLink(value) && runCatching {
+        val uri = java.net.URI(value)
+        val host = uri.host.lowercase(java.util.Locale.ROOT)
+        (uri.port == -1 || uri.port == 443) && (host == "i.scdn.co" || host.endsWith(".public.blob.vercel-storage.com"))
+    }.getOrDefault(false)
+    fun campaignPlacement(item: JSONObject, placement: String): Boolean {
+        val selected = item.optString("placement", "both")
+        return selected == "both" || selected == placement
+    }
     fun updateLink(value: String): Boolean = httpsLink(value) && runCatching {
         val uri = java.net.URI(value); uri.host.equals("github.com", true) && uri.path.startsWith("/be-four/ferrous/releases/")
     }.getOrDefault(false)

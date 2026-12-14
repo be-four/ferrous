@@ -29,6 +29,7 @@ import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.webkit.WebView
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
@@ -158,6 +159,26 @@ class MainActivity : Activity() {
         if (cloud.bootstrapComplete) showStartupNotices()
     }
     private var startupNoticesShown = false
+    private var analyticsChoiceShown = false
+    private fun offerAnalyticsChoice() {
+        if (analyticsChoiceShown || isDestroyed || isFinishing || cloud.preferences.has("analytics")) return
+        analyticsChoiceShown = true
+        val selected = CheckBox(this).apply {
+            text = "Share listening analytics with Ferrous Cloud"
+            isChecked = true
+            setPadding(dp(20), dp(12), dp(20), dp(12))
+        }
+        AlertDialog.Builder(this).setTitle("Help improve Ferrous")
+            .setMessage("If enabled, Ferrous sends public-catalog listening activity and active status to its server. This is optional. Your private listening and local files are excluded. Live song sharing stays off. You can change this anytime in Ferrous Cloud settings.")
+            .setView(selected)
+            .setPositiveButton("Continue") { _, _ ->
+                cloud.privacy(selected.isChecked, false, cloud.preferences.optBoolean("announcements", true)) { result ->
+                    if (!isDestroyed && result.isFailure) showMessage("Could not save analytics preference. You can retry in Settings.")
+                }
+            }
+            .setNegativeButton("Not now") { _, _ -> cloud.privacy(false, false, cloud.preferences.optBoolean("announcements", true)) {} }
+            .setCancelable(false).show()
+    }
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -237,6 +258,7 @@ class MainActivity : Activity() {
                     if (!preferences.enabled("profile_done")) openProfile() else if (!widgetPage(intent)) render()
                     launch?.destroy()
                     launch = null
+                    offerAnalyticsChoice()
                     showStartupNotices()
                 }
             }, (now + introLength).coerceAtLeast(SystemClock.uptimeMillis()))
@@ -250,12 +272,14 @@ class MainActivity : Activity() {
     // A native, scrollable launch notice is shown before normal interaction. No account is required.
     private fun showStartupNotices() {
         if (startupNoticesShown || isDestroyed || isFinishing || !introDone || !cloud.foregroundVisible) return
-        val hasNotice = cloud.campaignFeed.length() > 0 || cloud.updateAvailable || cloud.updateRequired ||
+        val hasNotice = (0 until cloud.campaignFeed.length()).any { i ->
+            cloud.campaignFeed.optJSONObject(i)?.let { CloudContract.campaignPlacement(it, "startup") } == true
+        } || cloud.updateAvailable || cloud.updateRequired ||
             cloud.config.optString("maintenance_message").isNotBlank()
         if (!hasNotice) return
         startupNoticesShown = true
         val content = design.column().apply { design.pad(this, 18, 8) }
-        cloudNotice(content)
+        cloudNotice(content, "startup")
         val scroll = ScrollView(this).apply { addView(content) }
         AlertDialog.Builder(this).setTitle("Ferrous · What's new").setView(scroll)
             .setPositiveButton("Continue") { _, _ -> }.show()
@@ -366,10 +390,10 @@ class MainActivity : Activity() {
         val mode = if (saving) "oled" else preferences.value("theme", "dark")
         val systemLight = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK != Configuration.UI_MODE_NIGHT_YES
         design = Design(this, Palette(mode in listOf("light", "mist") || mode == "system" && systemLight,
-            preferences.value("accent", "copper"), mode),
+            preferences.value("accent", "lavender"), mode),
             preferences.value("type", "instrument"), !saving && !preferences.enabled("reduced"),
             preferences.value("interface_font", "geist"),
-            preferences.value("font_scale", "1.0").toFloatOrNull()?.coerceIn(.9f, 1.15f) ?: 1f)
+            preferences.value("font_scale", "1.15").toFloatOrNull()?.coerceIn(.9f, 1.15f) ?: 1.15f)
         compact = resources.configuration.screenWidthDp < 370
     }
 
@@ -2533,7 +2557,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun cloudNotice(body: LinearLayout) {
+    private fun cloudNotice(body: LinearLayout, placement: String = "home") {
         val config = cloud.config
         val maintenance = config.optString("maintenance_message")
         if (maintenance.isNotBlank()) {
@@ -2548,7 +2572,7 @@ class MainActivity : Activity() {
             else body.addView(design.text("Check the official Ferrous release page for updates.", 14, palette.muted))
         }
         for (index in 0 until cloud.campaignFeed.length()) {
-            cloud.campaignFeed.optJSONObject(index)?.let { campaignCard(body, it) }
+            cloud.campaignFeed.optJSONObject(index)?.takeIf { CloudContract.campaignPlacement(it, placement) }?.let { campaignCard(body, it) }
         }
     }
 
@@ -2559,6 +2583,11 @@ class MainActivity : Activity() {
         val card = design.column().apply {
             background = design.shape(palette.panel, 15, palette.line)
             design.pad(this, 13, 10)
+        }
+        val artwork = item.optString("image_url", "")
+        if (CloudContract.campaignArtwork(artwork)) {
+            card.addView(design.art(artwork, 12).apply { contentDescription = "Campaign artwork" }, LinearLayout.LayoutParams(MATCH, dp(180)))
+            card.addView(design.gap(10))
         }
         card.addView(design.text(item.optString("category", "news").replaceFirstChar { it.uppercase() }, 12, palette.accent, weight = true))
         val row = design.row()
@@ -2572,7 +2601,7 @@ class MainActivity : Activity() {
         val link = item.optString("action_url")
         if (CloudContract.httpsLink(link) && (item.optString("category") != "update" || CloudContract.updateLink(link))) {
             card.addView(design.gap(8))
-            card.addView(design.button("Learn more") { external(link) }, LinearLayout.LayoutParams(WRAP, WRAP))
+            card.addView(design.button(item.optString("action_label", "Learn more").take(40).ifBlank { "Learn more" }) { external(link) }, LinearLayout.LayoutParams(WRAP, WRAP))
         }
         body.addView(card, LinearLayout.LayoutParams(MATCH, WRAP))
     }
@@ -2941,12 +2970,12 @@ class MainActivity : Activity() {
                 settingChoice(body, "Interface font", "interface_font", "geist",
                     listOf("geist" to "Geist", "manrope" to "Manrope", "system" to "Android Sans",
                         "condensed" to "Android Condensed", "serif" to "Android Serif", "mono" to "Monospace"))
-                settingChoice(body, "Text size", "font_scale", "1.0",
+                settingChoice(body, "Text size", "font_scale", "1.15",
                     listOf("0.9" to "Small", "1.0" to "Standard", "1.15" to "Large"))
                 settingChoice(body, "Shelf cover size", "shelf_size", "standard",
                     listOf("compact" to "Compact", "standard" to "Standard", "large" to "Large"))
                 settingToggle(body, "Navigation labels", "Show labels next to navigation icons.", "nav_labels", true)
-                settingChoice(body, "Accent colour", "accent", "copper",
+                settingChoice(body, "Accent colour", "accent", "lavender",
                     listOf("copper" to "Copper", "ice" to "Ice blue", "olive" to "Olive", "rose" to "Rose",
                         "lavender" to "Lavender", "mint" to "Mint", "gold" to "Gold"))
                 settingToggle(body, "Artwork colours", "Tint Now Playing with colours from the cover.", "art_colours", true)
@@ -3101,7 +3130,7 @@ class MainActivity : Activity() {
         setText(initial)
         setTextColor(palette.ink)
         setHintTextColor(palette.muted)
-        textSize = 15 * (preferences.value("font_scale", "1.0").toFloatOrNull()?.coerceIn(.9f, 1.15f) ?: 1f)
+        textSize = 15 * (preferences.value("font_scale", "1.15").toFloatOrNull()?.coerceIn(.9f, 1.15f) ?: 1.15f)
         setBackgroundColor(Color.TRANSPARENT)
         setPadding(0, 0, 0, 0)
         inputType = InputType.TYPE_CLASS_TEXT
