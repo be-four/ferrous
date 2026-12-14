@@ -26,7 +26,7 @@ internal class CloudError(val code: Int, message: String) : Exception(message)
 
 internal object CloudContract {
     const val backend = "https://ferrous-backend-liard.vercel.app/api/v1"
-    const val version = "1.23.0"
+    const val version = "1.23.1"
     const val batchSize = 50
     private fun hash(value: String) = MessageDigest.getInstance("SHA-256").digest(value.toByteArray()).joinToString("") { "%02x".format(it) }
     private fun safeId(value: String) = if (value.matches(Regex("[A-Za-z0-9:_-]{1,128}"))) value else "id:" + hash(value)
@@ -63,10 +63,22 @@ internal object CloudContract {
     fun updateLink(value: String): Boolean = httpsLink(value) && runCatching {
         val uri = java.net.URI(value); uri.host.equals("github.com", true) && uri.path.startsWith("/be-four/ferrous/releases/")
     }.getOrDefault(false)
+    // Dismiss a published revision, not its permanent campaign ID. Editing
+    // content or artwork creates a new revision without re-showing unchanged ones.
+    fun campaignRevision(item: JSONObject): String {
+        val fields = listOf("id","title","body","category","image_url","action_url","action_label","placement","starts_at","ends_at","minimum_app_version","maximum_app_version")
+        return "rev:" + hash(JSONArray(fields.map { item.optString(it, "") }).toString())
+    }
+    fun campaignDismissed(item: JSONObject, dismissed: Set<String>): Boolean {
+        if (campaignRevision(item) in dismissed) return true
+        // Older installs saved plain IDs. Preserve old text dismissals, but allow
+        // a newly rich campaign to appear instead of hiding it forever.
+        return !campaignArtwork(item.optString("image_url", "")) && item.optString("id") in dismissed
+    }
     fun activeAnnouncements(raw: JSONArray, now: Long, dismissed: Set<String>): JSONArray = JSONArray().apply {
         (0 until raw.length()).mapNotNull { raw.optJSONObject(it) }.filter {
             it.optBoolean("enabled", true) && it.optLong("starts_at") <= now && now < it.optLong("ends_at") &&
-                it.optString("id").isNotBlank() && it.optString("id") !in dismissed
+                it.optString("id").isNotBlank() && !campaignDismissed(it, dismissed)
         }.sortedByDescending { it.optInt("priority") }.take(20).forEach { put(it) }
     }
 }

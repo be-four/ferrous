@@ -43,6 +43,17 @@ class CloudContractTest {
         assertEquals("low", feed.getJSONObject(1).getString("id"))
     }
 
+    @Test fun editedRichCampaignIsNotHiddenByOldDismissal() {
+        val plain=JSONObject().put("id","original").put("title","Hello").put("starts_at",0).put("ends_at",100)
+        val rich=JSONObject(plain.toString()).put("title","Discover your next sound").put("image_url","https://store.public.blob.vercel-storage.com/poster.png")
+        assertEquals(0, CloudContract.activeAnnouncements(JSONArray().put(plain),50,setOf("original")).length())
+        assertEquals(1, CloudContract.activeAnnouncements(JSONArray().put(rich),50,setOf("original")).length())
+        val dismissed=setOf(CloudContract.campaignRevision(rich))
+        assertEquals(0,CloudContract.activeAnnouncements(JSONArray().put(rich),50,dismissed).length())
+        val updated=JSONObject(rich.toString()).put("image_url","https://store.public.blob.vercel-storage.com/new.png")
+        assertEquals(1,CloudContract.activeAnnouncements(JSONArray().put(updated),50,dismissed).length())
+        assertEquals(0,CloudContract.activeAnnouncements(JSONArray().put(rich),100,dismissed).length())
+    }
     @Test fun campaignArtworkAndPlacementAreRestricted() {
         assertTrue(CloudContract.campaignArtwork("https://i.scdn.co/image/test"))
         assertTrue(CloudContract.campaignArtwork("https://store.public.blob.vercel-storage.com/art.webp"))

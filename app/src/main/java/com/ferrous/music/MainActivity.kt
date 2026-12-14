@@ -2586,7 +2586,15 @@ class MainActivity : Activity() {
         }
         val artwork = item.optString("image_url", "")
         if (CloudContract.campaignArtwork(artwork)) {
-            card.addView(design.art(artwork, 12).apply { contentDescription = "Campaign artwork" }, LinearLayout.LayoutParams(MATCH, dp(180)))
+            // Preserve portrait campaign posters rather than cutting them into a landscape crop.
+            val image = design.art(artwork, 12).apply {
+                contentDescription = "Campaign artwork"
+                scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                adjustViewBounds = true
+                maxHeight = dp(520)
+                minimumHeight = dp(120)
+            }
+            card.addView(image, LinearLayout.LayoutParams(MATCH, WRAP))
             card.addView(design.gap(10))
         }
         card.addView(design.text(item.optString("category", "news").replaceFirstChar { it.uppercase() }, 12, palette.accent, weight = true))
@@ -2594,7 +2602,7 @@ class MainActivity : Activity() {
         row.addView(design.text(item.optString("title"), 17, weight = true), LinearLayout.LayoutParams(0, WRAP, 1f))
         row.addView(design.icon("minus", "Dismiss announcement", 40) {
             card.visibility = View.GONE
-            cloud.interact(id, true) { if (!isDestroyed && it.isFailure) showMessage("Could not dismiss. Try again.") }
+            cloud.interact(CloudContract.campaignRevision(item), true) { if (!isDestroyed && it.isFailure) showMessage("Could not dismiss. Try again.") }
         })
         card.addView(row)
         card.addView(design.text(item.optString("body"), 14, palette.muted))

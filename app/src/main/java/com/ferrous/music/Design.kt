@@ -187,7 +187,7 @@ internal object Art {
         if ((failedUntil.get(path) ?: 0) > SystemClock.elapsedRealtime()) return
         val target = java.lang.ref.WeakReference(view)
         val deliver: (Bitmap) -> Unit = { bitmap ->
-            target.get()?.takeIf { it.tag == path && it.isAttachedToWindow }?.let {
+            target.get()?.takeIf { it.tag == path && (it.isAttachedToWindow || CloudContract.campaignArtwork(path)) }?.let {
                 it.setImageBitmap(bitmap)
                 onLoaded?.invoke(bitmap)
             }
@@ -224,7 +224,10 @@ internal object Art {
         }) { result ->
             val callbacks = inFlight.remove(path).orEmpty()
             val bitmap = result.getOrNull()
-            if (bitmap == null) failedUntil.put(path, SystemClock.elapsedRealtime() + 20_000)
+            if (bitmap == null) {
+                failedUntil.put(path, SystemClock.elapsedRealtime() + 20_000)
+                if (CloudContract.campaignArtwork(path)) android.util.Log.w("FerrousCampaign", "Artwork unavailable; will retry on refresh")
+            }
             else {
                 failedUntil.remove(path)
                 cache.put(path, bitmap)
@@ -258,10 +261,12 @@ internal object Art {
             }
             stored.delete()
         }
+        val campaign = CloudContract.campaignArtwork(url)
+        val byteLimit = if (campaign) 12_000_000 else maxBytes
         val connection = (URL(url).openConnection() as javax.net.ssl.HttpsURLConnection).apply {
             connectTimeout = 5000
-            readTimeout = 6000
-            if (CloudContract.campaignArtwork(url)) instanceFollowRedirects = false
+            readTimeout = if (campaign) 15000 else 6000
+            if (campaign) instanceFollowRedirects = false
         }
         val bytes = try {
             connection.inputStream.use { input ->
@@ -270,7 +275,7 @@ internal object Art {
                 while (true) {
                     val count = input.read(buffer)
                     if (count < 0) break
-                    if (output.size() + count > maxBytes) return null
+                    if (output.size() + count > byteLimit) return null
                     output.write(buffer, 0, count)
                 }
                 output.toByteArray()
