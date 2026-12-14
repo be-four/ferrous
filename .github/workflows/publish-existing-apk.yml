@@ -1,0 +1,36 @@
+name: Publish verified Ferrous 1.24.0 artifact
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-existing-apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download original successful build and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$(gh run view 49347187828 --json conclusion --jq .conclusion)" = success
+          test "$(gh run view 49347187828 --json headSha --jq .headSha)" = a0d80371c353fc426257f2c2bc7c99c84bb2dfeb
+          gh run download 49347187828 --name Ferrous-1.24.0-arm64 --dir dist
+          cd dist
+          expected=$(awk 'NR==1 {print $1}' SHA256SUMS.txt)
+          actual=$(sha256sum Ferrous-1.24.0-arm64.apk | cut -d' ' -f1)
+          test "$expected" = "$actual"
+          sha256sum Ferrous-1.24.0-arm64.apk > SHA256SUMS.txt
+          if gh release view v1.24.0 >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite."
+            exit 1
+          fi
+          gh release create v1.24.0 Ferrous-1.24.0-arm64.apk SHA256SUMS.txt --target a0d80371c353fc426257f2c2bc7c99c84bb2dfeb --prerelease --title "Ferrous 1.24.0 — Trending Edition" --notes "Ferrous Trending: top songs and artists for today, 7 and 30 days. Original successful ARM64 debug build. Verify checksum before installing."
+          mkdir -p verify
+          gh release download v1.24.0 --dir verify
+          (cd verify && sha256sum -c SHA256SUMS.txt)
+          gh release view v1.24.0 --json url,assets,isPrerelease
