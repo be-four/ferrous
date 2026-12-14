@@ -63,6 +63,19 @@ class CloudContractTest {
         assertTrue(CloudContract.campaignPlacement(JSONObject(), "home"))
         assertFalse(CloudContract.campaignPlacement(JSONObject().put("placement","home"), "startup"))
     }
+    @Test fun trendingChartsAreBoundedAndParsedWithoutPersonalData() {
+        val tracks = JSONArray()
+        repeat(12) { tracks.put(JSONObject().put("title","Song $it").put("artist","Artist").put("starts",12-it)) }
+        val data = JSONObject().put("window","week").put("metric","playback_started").put("timezone","UTC")
+            .put("from_date","2026-12-08").put("through_date","2026-12-14").put("tracks",tracks)
+            .put("artists",JSONArray().put(JSONObject().put("name","Artist").put("starts",8)))
+        val chart = CloudContract.trending(data,"week")
+        assertEquals(10,chart.tracks.size)
+        assertEquals("Song 0",chart.tracks.first().title)
+        assertEquals(8L,chart.artists.first().starts)
+        assertTrue(runCatching { CloudContract.trending(data,"month") }.isFailure)
+        assertTrue(CloudContract.trending(data.put("tracks",JSONArray()),"week").tracks.isEmpty())
+    }
     @Test fun linksAreHttpsAndUpdatesUseOfficialReleasePath() {
         assertFalse(CloudContract.httpsLink("javascript:alert(1)"))
         assertFalse(CloudContract.httpsLink("https://user@example.org/path"))

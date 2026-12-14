@@ -412,6 +412,7 @@ internal class Glyph @JvmOverloads constructor(
             "download" -> { line(12f, 3f, 12f, 15f); line(7f, 10f, 12f, 15f, 17f, 10f); line(4f, 16f, 4f, 20f, 20f, 20f, 20f, 16f) }
             "saved" -> line(5f, 12f, 10f, 17f, 20f, 7f)
 
+            "trending" -> { line(3f, 17f, 9f, 11f, 13f, 15f, 21f, 6f); line(15f, 6f, 21f, 6f, 21f, 12f) }
             "home" -> line(3f, 10f, 12f, 3f, 21f, 10f, 19f, 10f, 19f, 21f, 14f, 21f, 14f,
                 15f, 10f, 15f, 10f, 21f, 5f, 21f, 5f, 10f, 3f, 10f)
             "search" -> { circle(10f, 10f, 5.7f); line(14.3f, 14.3f, 21f, 21f) }

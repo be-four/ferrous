@@ -378,6 +378,7 @@ class MainActivity : Activity() {
             screen == "Settings" && subPage == "Hidden songs" -> openSetting("Personalisation")
             screen == "Settings" && subPage == "Credits" -> openSetting("About Ferrous")
             screen == "Settings" && subPage.isNotBlank() -> openSetting("")
+            screen == "Trending" -> navigate(trendingParent, keepPage = true)
             screen == "Settings" -> navigate("Home")
             screen != "Home" -> navigate("Home")
             else -> super.onBackPressed()
@@ -595,13 +596,14 @@ class MainActivity : Activity() {
             "Library" -> library(body)
             "Detail" -> renderDetail(body)
             "Settings" -> settings(body)
+            "Trending" -> trending(body)
             "Player" -> player(body)
             "Queue" -> queue(body)
             "Sound" -> sound(body)
             "Artist" -> artist(body)
         }
         body.addView(design.gap(23))
-        if (screen in listOf("Home", "Search", "Discover", "Library", "Detail", "Settings", "Artist", "Sound", "Queue")) {
+        if (screen in listOf("Home", "Search", "Discover", "Library", "Detail", "Settings", "Artist", "Sound", "Queue", "Trending")) {
             chrome = design.column()
             mini = FrameLayout(this)
             chrome?.addView(mini, LinearLayout.LayoutParams(MATCH, WRAP))
@@ -625,12 +627,13 @@ class MainActivity : Activity() {
     private fun topBar(): LinearLayout {
         val row = design.row()
         design.pad(row, 18, 0)
-        if (screen in listOf("Detail", "Settings", "Player", "Queue", "Sound", "Artist")) {
+        if (screen in listOf("Detail", "Settings", "Player", "Queue", "Sound", "Artist", "Trending")) {
             row.addView(design.icon(if (screen == "Player") "down" else "back", if (screen == "Player") "Minimize player" else "Go back",
                 fill = if (screen == "Player") palette.panel2 else Color.TRANSPARENT) { onBackPressed() })
             val name = when (screen) {
                 "Player" -> "Now playing"
                 "Settings" -> "Settings"
+                "Trending" -> "Ferrous Trending"
                 "Queue" -> "Up next"
                 "Sound" -> "Audio studio"
                 "Artist" -> "Artist"
@@ -655,6 +658,8 @@ class MainActivity : Activity() {
         row.addView(design.gap(9))
         row.addView(design.text("Ferrous", 22, weight = true).apply { typeface = design.manrope },
             LinearLayout.LayoutParams(0, WRAP, 1f))
+        row.addView(design.icon("trending", "Ferrous Trending", ink = palette.accent, fill = palette.panel2) { openTrending() })
+        row.addView(design.gap(6))
         row.addView(design.icon("settings", "Open settings", fill = palette.panel2) { navigate("Settings") })
         return row
     }
@@ -693,7 +698,9 @@ class MainActivity : Activity() {
         if (screen == "Library" || screen == "Discover") {
             val row = design.row()
             row.addView(label, LinearLayout.LayoutParams(0, WRAP, 1f))
-            row.addView(design.icon("settings", "Open settings", fill = palette.panel2) { navigate("Settings") })
+            row.addView(design.icon("trending", "Ferrous Trending", ink = palette.accent, fill = palette.panel2) { openTrending() })
+        row.addView(design.gap(6))
+        row.addView(design.icon("settings", "Open settings", fill = palette.panel2) { navigate("Settings") })
             parent.addView(row)
         } else parent.addView(label)
         if (description.isNotBlank()) {
@@ -753,6 +760,99 @@ class MainActivity : Activity() {
         navigate("Home")
         refreshOnlineHome()
         commandIfReady("refresh")
+    }
+
+    private var trendingParent = "Home"
+    private var trendingWindow = "day"
+    private val trendingCharts = mutableMapOf<String, TrendingChart>()
+    private val trendingFetched = mutableMapOf<String, Long>()
+    private val trendingLoading = mutableSetOf<String>()
+    private val trendingErrors = mutableSetOf<String>()
+
+    private fun openTrending() {
+        if (screen != "Trending") trendingParent = screen
+        navigate("Trending")
+        refreshTrending()
+    }
+
+    private fun refreshTrending(force: Boolean = false) {
+        val window = trendingWindow
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (window in trendingLoading || (!force && now - (trendingFetched[window] ?: -60_001L) < 60_000L)) return
+        trendingLoading.add(window)
+        trendingErrors.remove(window)
+        if (screen == "Trending") render(true)
+        cloud.trending(window) { result ->
+            if (isDestroyed) return@trending
+            trendingLoading.remove(window)
+            result.onSuccess { chart ->
+                trendingCharts[window] = chart
+                trendingFetched[window] = android.os.SystemClock.elapsedRealtime()
+            }.onFailure { trendingErrors.add(window) }
+            if (screen == "Trending" && trendingWindow == window) render(true)
+        }
+    }
+
+    private fun trending(body: LinearLayout) {
+        body.addView(design.gap(14))
+        body.addView(design.text("Ferrous Trending", 34, headline = true))
+        body.addView(design.gap(6))
+        body.addView(design.text("What Ferrous listeners are playing", 15, palette.muted))
+        body.addView(design.gap(18))
+        horizontal(body) { row ->
+            listOf("day" to "Today", "week" to "Last 7 days", "month" to "Last 30 days").forEach { (key, label) ->
+                row.addView(design.button(label, solid = trendingWindow == key) {
+                    trendingWindow = key
+                    render()
+                    refreshTrending()
+                })
+                row.addView(design.gap(7))
+            }
+        }
+        body.addView(design.gap(12))
+        val chart = trendingCharts[trendingWindow]
+        val loading = trendingWindow in trendingLoading
+        val failed = trendingWindow in trendingErrors
+        if (chart != null) body.addView(design.text("${chart.fromDate} — ${chart.throughDate} · UTC", 12, palette.muted))
+        body.addView(design.text("Ranked by recorded playback starts from consenting listeners.", 12, palette.muted))
+        body.addView(design.gap(8))
+        body.addView(design.button(if (loading) "Refreshing…" else "Refresh charts", icon = "trending") { refreshTrending(true) })
+        if (loading && chart == null) {
+            body.addView(design.loading("Loading Ferrous charts…"))
+            return
+        }
+        if (failed) body.addView(design.text(if (chart == null) "Charts unavailable. Refresh to try again." else "Could not refresh. Showing last loaded charts.", 14, palette.muted))
+        if (chart == null) return
+        fun chartSection(label: String, items: List<TrendingEntry>, artists: Boolean) {
+            body.addView(design.gap(20))
+            section(body, label)
+            if (items.isEmpty()) {
+                body.addView(design.text("No recorded plays for this period yet.", 14, palette.muted))
+                return
+            }
+            val panel = design.column().apply {
+                background = design.shape(palette.panel, 18, palette.line)
+                design.pad(this, 12, 6)
+            }
+            items.forEachIndexed { index, entry ->
+                val row = design.row().apply { design.pad(this, 2, 12) }
+                row.addView(design.text(String.format(Locale.ROOT, "%02d", index + 1), 18,
+                    if (index < 3) palette.accent else palette.muted, weight = true), LinearLayout.LayoutParams(dp(42), WRAP))
+                val labels = design.column()
+                labels.addView(design.text(entry.title, 16, weight = true))
+                val count = "${entry.starts} ${if (entry.starts == 1L) "play" else "plays"}"
+                labels.addView(design.text(if (artists || entry.artist.isBlank()) count else "${entry.artist} · $count", 12, palette.muted))
+                row.addView(labels, LinearLayout.LayoutParams(0, WRAP, 1f))
+                row.addView(Glyph(this@MainActivity, "search", palette.muted), LinearLayout.LayoutParams(dp(20), dp(20)))
+                design.tap(row, 12) {
+                    openSearch(if (artists) entry.title else "${entry.title} ${entry.artist}".trim())
+                }
+                panel.addView(row)
+            }
+            body.addView(panel)
+        }
+        chartSection("Top 10 songs", chart.tracks, false)
+        chartSection("Top 10 artists", chart.artists, true)
     }
 
     private fun home(body: LinearLayout) {

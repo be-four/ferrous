@@ -24,9 +24,29 @@ import javax.crypto.spec.GCMParameterSpec
 
 internal class CloudError(val code: Int, message: String) : Exception(message)
 
+internal data class TrendingEntry(val title: String, val artist: String, val starts: Long)
+internal data class TrendingChart(val window: String, val fromDate: String, val throughDate: String,
+    val tracks: List<TrendingEntry>, val artists: List<TrendingEntry>)
+
 internal object CloudContract {
+    fun trending(data: JSONObject, window: String): TrendingChart {
+        require(window in setOf("day", "week", "month") && data.getString("window") == window)
+        require(data.getString("metric") == "playback_started" && data.getString("timezone") == "UTC")
+        fun rows(key: String, artist: Boolean): List<TrendingEntry> {
+            val raw = data.getJSONArray(key)
+            return (0 until minOf(raw.length(), 10)).mapNotNull { i ->
+                val item = raw.optJSONObject(i) ?: return@mapNotNull null
+                val title = item.optString(if (artist) "name" else "title").trim().take(160)
+                val starts = item.optLong("starts", 0)
+                if (title.isBlank() || starts <= 0) null else TrendingEntry(title,
+                    if (artist) "" else item.optString("artist").trim().take(160), starts)
+            }
+        }
+        return TrendingChart(window, data.getString("from_date"), data.getString("through_date"),
+            rows("tracks", false), rows("artists", true))
+    }
     const val backend = "https://ferrous-backend-liard.vercel.app/api/v1"
-    const val version = "1.23.1"
+    const val version = "1.24.0"
     const val batchSize = 50
     private fun hash(value: String) = MessageDigest.getInstance("SHA-256").digest(value.toByteArray()).joinToString("") { "%02x".format(it) }
     private fun safeId(value: String) = if (value.matches(Regex("[A-Za-z0-9:_-]{1,128}"))) value else "id:" + hash(value)
@@ -89,6 +109,7 @@ internal class FerrousCloud private constructor(context: Context) {
     private val sessionPrefs = Preferences(context)
     private val worker = Executors.newSingleThreadExecutor()
     private val bootstrapWorker = Executors.newSingleThreadExecutor()
+    private val trendingWorker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private val callbacks = linkedSetOf<() -> Unit>()
     private val busy = AtomicBoolean()
@@ -294,6 +315,13 @@ internal class FerrousCloud private constructor(context: Context) {
         if (dismissed) {
             val ids = store.getStringSet("dismissed", emptySet()).orEmpty().toMutableSet(); ids.add(id)
             store.edit().putStringSet("dismissed", ids.toList().takeLast(250).toSet()).commit(); applyBootstrap(json("bootstrap"))
+        }
+    }
+    fun trending(window: String, completion: (Result<TrendingChart>) -> Unit) {
+        require(window in setOf("day", "week", "month"))
+        trendingWorker.execute {
+            val result = runCatching { CloudContract.trending(JSONObject(request("GET", "/trending?window=$window")), window) }
+            main.post { completion(result) }
         }
     }
     private fun action(completion: (Result<Unit>) -> Unit, work: () -> Unit) {
