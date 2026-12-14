@@ -2,7 +2,7 @@ name: Build Ferrous Android APK
 on:
   push:
     branches: [main]
-    paths: ['app/**', 'gradle/**', 'gradlew', 'gradlew.bat', '*.gradle', 'gradle.properties']
+    paths: ['app/**', 'gradle/**', 'gradlew', 'gradlew.bat', '*.gradle', 'gradle.properties', '.github/workflows/build-apk.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -24,8 +24,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - uses: android-actions/setup-android@v3
-      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Verify and install required Android SDK packages
+        shell: bash
+        run: |
+          sdkmanager --version
+          sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0'
+          test -f "$ANDROID_HOME/platforms/android-35/android.jar"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/aapt2"
       - name: Build and unit test ARM64 APK
         env:
           FERROUS_PYTHON: python3.12
