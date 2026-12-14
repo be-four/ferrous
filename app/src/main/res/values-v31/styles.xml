@@ -1,0 +1,6 @@
+<resources>
+    <style name="FerrousTheme" parent="FerrousTheme.Base">
+        <item name="android:windowSplashScreenBackground">#000000</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/brand</item>
+    </style>
+</resources>

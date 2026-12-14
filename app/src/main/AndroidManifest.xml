@@ -1,0 +1,46 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <application android:allowBackup="false" android:dataExtractionRules="@xml/data_rules" android:label="Ferrous" android:icon="@drawable/brand"
+        android:theme="@style/FerrousTheme" android:supportsRtl="true" android:networkSecurityConfig="@xml/wave_network">
+        <activity android:name=".MainActivity" android:exported="true" android:configChanges="screenSize|orientation">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <service android:name=".TransferService" android:foregroundServiceType="dataSync" android:exported="false"/>
+        <service android:name=".PlaybackService" android:foregroundServiceType="mediaPlayback" android:exported="false">
+            <intent-filter><action android:name="androidx.media3.session.MediaSessionService" /></intent-filter>
+        </service>
+        <receiver android:name=".MiniWidget" android:label="Ferrous · Mini player" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/fw_mini"/>
+        </receiver>
+        <receiver android:name=".StudioWidget" android:label="Ferrous · Now playing" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/fw_studio"/>
+        </receiver>
+        <receiver android:name=".QueueWidget" android:label="Ferrous · Up next" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/fw_queue"/>
+        </receiver>
+        <receiver android:name=".CoverWidget" android:label="Ferrous · Album sleeve" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/fw_cover"/>
+        </receiver>
+        <receiver android:name=".DeckWidget" android:label="Ferrous · Playback controls" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/fw_deck"/>
+        </receiver>
+        <receiver android:name=".BrowseWidget" android:label="Ferrous · Quick access" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/fw_browse"/>
+        </receiver>
+    </application>
+</manifest>

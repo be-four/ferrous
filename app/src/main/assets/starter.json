@@ -1,0 +1,8 @@
+[
+ {"id":"demo:still","title":"Still Air","artist":"Ferrous Studio","album":"The Quiet Hours","art":"art/still.jpg","provider":"demo","ref":"audio/still.mp3","duration":46000,"tags":["Focus","Ambient"],"editorial":5},
+ {"id":"demo:ember","title":"Ember Tapes","artist":"Copper State","album":"After Hours","art":"art/ember.jpg","provider":"demo","ref":"audio/ember.mp3","duration":46000,"tags":["Late Night","Electronic"],"editorial":6},
+ {"id":"demo:afterglow","title":"After the Glow","artist":"South Window","album":"The Quiet Hours","art":"art/afterglow.jpg","provider":"demo","ref":"audio/afterglow.mp3","duration":46000,"tags":["Focus","Ambient"],"editorial":4},
+ {"id":"demo:motion","title":"In Motion","artist":"Contour Lines","album":"Moving Parts","art":"art/motion.jpg","provider":"demo","ref":"audio/motion.mp3","duration":46000,"tags":["Energy","Electronic"],"editorial":4},
+ {"id":"demo:neon","title":"Midnight Current","artist":"Copper State","album":"After Hours","art":"art/neon.jpg","provider":"demo","ref":"audio/neon.mp3","duration":46000,"tags":["Late Night","Electronic"],"editorial":3},
+ {"id":"demo:coast","title":"Tide Study","artist":"South Window","album":"Moving Parts","art":"art/coast.jpg","provider":"demo","ref":"audio/coast.mp3","duration":46000,"tags":["Focus","Ambient"],"editorial":3}
+]
