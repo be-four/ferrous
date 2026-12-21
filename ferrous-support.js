@@ -172,13 +172,14 @@ const paths=[
  [/accent colour|colour theme|text size/i,'Settings → Appearance']
 ]
 function route(q,answer,buttons){
- const hit=paths.find(([pattern])=>pattern.test(answer))||paths.find(([pattern])=>pattern.test(q))
+ if(!/\b(where|enable|disable|change|adjust|find|fix|set|open|turn|switch|reset|late|early|stuck|timing)\b|कहाँ|कुठे|उशिर/i.test(q))return
+ const hit=paths.find(([pattern])=>pattern.test(q)&&pattern.test(answer))
  if(!hit||answer.toLowerCase().includes(hit[1].toLowerCase()))return
  const hint=document.createElement('div')
  hint.className='path';hint.textContent=hit[1];buttons.before(hint)
 }
 function fallback(q){
- if(/offline|download/i.test(q))return 'For offline listening, choose Download song in the song options. Check Library → Downloads for the completed copy. Check Wi-Fi only and Resume downloads if it is pending.'
+ if(/offline|download (?:a |my |the )?(?:song|track|album)/i.test(q))return 'For offline listening, choose Download song in the song options. Check Library → Downloads for the completed copy. Check Wi-Fi only and Resume downloads if it is pending.'
  if(/lyric|timing/i.test(q))return 'Open the full player → Lyrics → Timing. Choose Earlier if lines appear late, or Later if they appear early. Start with 100 ms.'
  if(/403|won’t play|cannot play|buffering/i.test(q))return 'Try another song, then tap Retry on the original. If several tracks fail, compare Wi-Fi and mobile data and check Settings → Streaming diagnostics.'
  return ''
@@ -210,7 +211,7 @@ async function ask(q){
  const stick=near()
  answer+=decoder.decode(value,{stream:!done})
  if(answer)p.textContent=answer
- if(stick)bottom()
+ if(stick)main.scrollTop=Math.min(main.scrollHeight,main.scrollTop+Math.max(0,me.getBoundingClientRect().top-main.getBoundingClientRect().top-14))
  if(done)break
  }
  if(!answer.trim())throw Error('Empty')
@@ -222,7 +223,7 @@ async function ask(q){
  catch{const range=document.createRange();range.selectNodeContents(p);const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);b.textContent='Select and copy'}
  setTimeout(()=>b.innerHTML=icon('copy')+'Copy',1700)
  })
- if(/\bapk\b|install|version|download for android/i.test(q+' '+answer)&&document.getElementById('download')){
+ if(/\bapk\b|\binstall\b|download (?:the )?(?:app|ferrous|for android)|get (?:the )?(?:app|ferrous)/i.test(q)&&document.getElementById('download')){
  action(buttons,'Android download','down',()=>{panel.close();document.getElementById('download').scrollIntoView()})
  }
  }catch(e){
@@ -240,7 +241,7 @@ async function ask(q){
  clearTimeout(timer)
  if(pending===ctrl){
  pending=null;fit();p.removeAttribute('aria-busy')
- if(near())bottom()
+ if(near()&&a.offsetHeight<main.clientHeight-120)bottom()
  }
  }
 }
