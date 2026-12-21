@@ -671,6 +671,23 @@ Historical readiness is sampled on a nominal 15-minute schedule. Check times can
 
 If the user separately asks why music fails while Cloud is online, explain the device, network and recording path. Ask whether another song or a starter track works. For a general greeting, app explanation, shared link or unrelated settings question, omit Cloud diagnostics.
 
+<a id="fe-assistant"></a>
+## Ferrous Assistant in Android 1.25.0
+
+<!-- fe {"id":"assistant","path":"Android 1.25.0 → Floating Fe button","keys":"assistant chat song cards sort playlist personalised context"} -->
+
+Open the floating Fe logo after setup. Ferrous Assistant is the in-app panel. Ferrous Support on the website can explain the controls but cannot operate the phone. If there is no floating button, check Settings → About Ferrous. The 1.24.0 build predates this panel.
+
+**Privacy.** Chat sends the submitted question and recent chat turns online. Include listening context is optional and starts off. It adds a bounded summary of the current screen, playback, settings, favourite artists and styles, playlist names and sample catalog titles. Private listening disables it. Turning context on or off starts a fresh conversation. A manually submitted question can contain personal details even when context is off. Never paste passwords or keys. Use ↺ to clear the chat.
+
+**Find and play.** Try “Find songs from the movie Gangster by KK”. Tap the cover to play. Use the three dots for track options such as Play next, Add to queue, Download song or Like song when available. A search match still needs an available recording. If the singer is wrong, refine the title, film or spelling and check the credits.
+
+**Make a playlist.** Try “Make a playlist called Night Drive with KK and Arijit Singh”. Review the selected rows, tap Show more to check additional matches and uncheck unwanted tracks. Tap Save, edit the name and continue. If a name already exists, confirm appending to it. Existing order is preserved and duplicate track IDs are skipped. Use Library → Playlists to find the result. Play starts the selected set.
+
+**Sort and personalise.** Try “Sort my liked songs by artist” or “Show my most played songs”. Sorting changes the preview only. Save the selection under a new name to keep that order. Made for me draws on the existing suggestion engine. History uses Recent. Top songs uses the listening recap. “I like this” targets the current track when you tap Like. The profile supports eight favourite artists. Existing recommendation and queue algorithms are unchanged.
+
+**Controls.** Ask to set a 30 minute sleep timer, change the accent to lavender or open Audio studio. Review the labelled button before tapping it. Some requests open the existing screen or Android picker. Passwords, provider credentials, deletion and sensitive Cloud choices remain in their dedicated screens. The assistant cannot run arbitrary code, access private server logs or administer the backend. An answer is a proposal, not confirmation that the device completed an action.
+
 <a id="fe-examples"></a>
 ## 18. Example support conversations
 

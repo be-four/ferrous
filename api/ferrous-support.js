@@ -12,7 +12,7 @@ async function live(url,ttl){
  }catch{return null}
 }
 
-const {mobileInstructions,snapshot}=require('../lib/ferrous-assistant.js')
+const {mobileInstructions,snapshot,quickAction}=require('../lib/ferrous-assistant.js')
 const {retrieve}=require('../lib/ferrous-guide.js')
 const cloud='https://ferrous-backend-liard.vercel.app'
 async function release(){
@@ -111,13 +111,13 @@ function report({status,checkedUTC,checks}){
  return 'Ferrous Cloud · '+state+'\n'+label+'\nChecked at '+stamp+' IST'
 }
 const liveRules=`Only public Cloud availability may be discussed. Never output request counts, logs, internal diagnostics, response times, server metrics or private details. Never invent uptime history or imply Cloud availability proves a song can play. For unrelated questions omit Cloud status.`
-async function context(history){
+async function context(history,mobile=false){
  const q=history.filter((_,i)=>i%2===0).slice(-3).join(' ')
  const charts=/trend|chart|\btop\b|popular|most played|ranking today|ट्रेंड|लोकप्रिय|शीर्ष|टॉप/i.test(q)
  const period=t=>/month|30\s*days|महि|मही/i.test(t)?'month':/week|7\s*days|सप्ताह|आठवड/i.test(t)?'week':/today|day|आज/i.test(t)?'day':null
  const w=period(history.at(-1))||period(q)||'day'
  const [app,b,c]=await Promise.all([
- release(), live(cloud+'/api/v1/bootstrap?app_version=1.24.0',30000),
+ release(), live(cloud+'/api/v1/bootstrap?app_version='+(mobile?'1.25.0':'1.24.0'),30000),
 
  charts?live(cloud+'/api/v1/trending?window='+w,60000):null])
  const list=rows=>rows?.slice(0,10).map(({title,artist,name,starts})=>({title,artist,name,starts}))
@@ -222,6 +222,10 @@ module.exports=async(req,res)=>{
    return res.end()
  }
  if(local)return reply(mobile&&local.startsWith('Hi!')?'Hi! I’m Ferrous Assistant. What would you like to play or change?':local)
+ if(mobile&&!req.body.statusCheck){
+   const action=quickAction(q)
+   if(action)return reply(action)
+ }
  const intent=plan(q)
  const safeOverview=!mobile&&intent.broad && /^[a-z ?!,.']+$/i.test(q) && !/\b(kaise|kya|hai|batao|kasa|kashi)\b/i.test(q)
  const keys=[...new Set([process.env.FERROUS_SUPPORT_KEYS,process.env.FERROUS_ASSISTANT_EXTRA].join(',').split(',').map(k=>k.trim()).filter(Boolean))]
@@ -233,14 +237,14 @@ module.exports=async(req,res)=>{
  turns.push(q)
  const checkOnly=req.body.statusCheck===true
  if(checkOnly)return reply(report(await operations()))
- const [op,stats]=await Promise.all([operations(),context(turns)])
+ const [op,stats]=await Promise.all([operations(),context(turns,mobile)])
  const info={...stats,cloudAvailability:report(op)}
  const serviceQuery=/\b(?:up[ -]?time|downtime|outage|logs?|latency|health|servers?|incidents?|p95|diagnostic logs|request counts?|error counts?|is ferrous up|is cloud up|5[0-9]{2} errors?|recent errors?|api status|cloud status|service status|ferrous status|status of ferrous|(?:last|latest) (?:\d+|three) requests)\b|(?:ferrous|app|service|api|cloud|backend).{0,20}\b(?:down|online|working right now|status)\b|^(?:check )?(?:live )?status[ ?!]*$|सर्वर|सर्व्हर|डाउनटाइम|अपटाइम/i.test(q)
  const playbackHelp=/\b(?:songs?|tracks?|playback|music|audio|streaming)\b/i.test(q)&&/fail|won.t|can.t|not play|cannot|why|offline|still play|doesn.t/i.test(q)
  if(serviceQuery&&!playbackHelp)return reply(report(op))
  const evidence=retrieve(turns,intent)
  if(mobile)info.appSnapshot=snapshot(req.body.snapshot)
- const guide="Ferrous Android 1.24.0. Use only relevant excerpts below for app facts. Preserve exact control names and complete paths. Bracketed references are internal. Never show IDs or infer missing menus. Ask for clarification if evidence is insufficient.\n"+evidence.text
+ const guide=(mobile?"Ferrous Android 1.25.0. ":"Ferrous Android 1.24.0. ")+"Use only relevant excerpts below for app facts. Preserve exact control names and complete paths. Bracketed references are internal. Never show IDs or infer missing menus. Ask for clarification if evidence is insufficient.\n"+evidence.text
  const responseMode=task(intent)+' '+evidence.guidance
  const identity=mobile?mobileInstructions+'\n'+instructions.slice(instructions.indexOf('Treat the guide')).replace("You can't see the user's phone, private logs or library.","Use only the shared app snapshot for personal facts."):instructions
  let payload=JSON.stringify({
