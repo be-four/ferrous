@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "api/ferrous-support.js": {
+      "includeFiles": "support.md"
+    }
+  }
+}
