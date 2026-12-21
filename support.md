@@ -64,7 +64,7 @@ Imagine you search for a song, play the album, save one track and take a train w
 
 <!-- fe {"id":"wave","path":"","keys":"wave streamer engine relay resolver audio source yt-dlp python playback architecture"} -->
 
-The Android interface is written in Kotlin. Android Media3 handles playback. Embedded Python 3.12 supports catalog and stream preparation. SpotifyScraper supplies catalog metadata and artwork. YouTube Music contributes recording matches, lyrics and catalog coverage. The documented Wave Streamer 1.2.0 path uses yt-dlp and an on-device loopback relay. Python handles resolution and remote media requests. Media3 reads from the local relay. Retry can invalidate earlier matching and stream details.
+The Android interface is written in Kotlin. Android Media3 handles playback. Embedded Python 3.12 supports catalog and stream preparation. SpotifyScraper supplies catalog metadata and artwork. YouTube Music contributes recording matches, lyrics and catalog coverage. The documented Wave Streamer 1.2.0 path uses yt-dlp and an on-device loopback relay. Python handles resolution and remote media requests. Media3 reads from the local relay and starts playback once enough audio is buffered, before the entire file arrives. Retry can invalidate earlier matching and stream details.
 
 A successful catalog lookup, a successful audio match and a successful audio transfer are separate events. A service can deny an audio request after search has returned the right cover and title. Ferrous Cloud provides configuration, announcements, aggregate charts and optional analytics. It does not deliver the song audio. An online Cloud check cannot guarantee that a particular recording plays.
 
@@ -81,6 +81,15 @@ A successful catalog lookup, a successful audio match and a successful audio tra
 - The reviewed download is the Android ARM64 1.24.0 test APK. The Android minimum is API 26, Android 8.0. The advertised APK requires a compatible 64-bit ARM Android system. Processor branding alone does not establish the installed operating system’s supported ABIs.
 - Application ID is `com.ferrous.music.studio`. Version code is 39. The reviewed source targets Android API 34. Do not confuse target SDK with the minimum OS.
 - Do not promise another platform, release date, store listing or architecture based on this Android guide.
+
+<a id="fe-access"></a>
+### Sign-in and pricing
+
+<!-- fe {"id":"access","path":"","keys":"premium subscription login account password pricing ads advertisements"} -->
+
+**Listening access.** The Ferrous website describes ad-free listening. There is no documented Ferrous Premium purchase or ad-removal step in this Android build. Optional third-party AI recommendation providers can charge for requests. Do not imply every external service is free.
+
+**Account sign-in.** Ferrous listening needs no Ferrous account or login password. There is no documented Ferrous login reset flow. If a password prompt appears, ask which screen shows it, never for the password. Only if it is Restore library, the original encrypted backup needs its own password. Support cannot recover it. If the original library is still available, Settings → Backup and restore → Create encrypted backup can save a new file with a new password. Keep the old file intact. A new backup cannot unlock it.
 
 <a id="fe-install"></a>
 ### Install or upgrade
@@ -113,7 +122,7 @@ When **Help improve Ferrous** appears, review **Share listening analytics with F
 |---|---|---|
 | Your profile | Enter a first name, up to 32 characters. Tap Continue. | Home uses it in the greeting. This is not a username or login. |
 | Your music | Select up to five styles. Tap a selected style again to deselect it. Continue. | Helps shape early mixes before you have a long history. |
-| Your artists | Tap + on an artist or use Search an artist. Choose up to eight. Tap Finish setup. | Selected artists help guide early suggestions. You can finish without adding artists. |
+| Your artists | Use Search an artist or tap + to select. Tap an already selected artist to remove it. If eight are selected, remove one before adding another. Choose up to eight. Tap Finish setup. | Selected artists help guide early suggestions. You can finish without adding artists. |
 
 Available styles include Hindi film, Indie, Pop, Hip-hop, Rock, Acoustic, Electronic, R&B, Classical, Punjabi, Tamil and Marathi. Suggestions can vary with region and selected styles. If artist search is unavailable, use suggested artists or finish and return later. Back returns to the previous setup step.
 
