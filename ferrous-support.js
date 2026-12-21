@@ -55,6 +55,7 @@ aside button svg:last-child{margin-left:auto;width:16px;color:var(--muted)}
 .me{background:var(--soft);margin:18px 0 12px auto;max-width:88%;width:fit-content;padding:11px 15px;border-radius:19px 19px 5px 19px;animation:enter .2s ease-out}
 .reply{padding:3px 4px 0;animation:enter .24s ease-out}
 p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.56}
+.path{margin:10px 0 3px;line-height:1.45;font-size:13px;padding:10px 12px;background:var(--soft);border-radius:12px;color:#34313b}
 .controls{display:flex;gap:5px;margin:5px 0 12px;flex-wrap:wrap}
 .controls button{gap:5px;color:#55525e;padding:7px 9px;border-radius:12px;font-size:12px}
 .controls svg{width:16px;height:16px}
@@ -155,6 +156,27 @@ function action(el,name,symbol,fn){
  const b=document.createElement('button')
  b.innerHTML=icon(symbol)+name;b.onclick=()=>fn(b);el.append(b);return b
 }
+// Display a verified Android path if a short reply leaves out part of the route.
+const paths=[
+ [/earlier by|later by|lyric offset|lyric.*timing|timing.*lyric|lyrics.*(late|early|sync)|lyrics.*उशिर/i,'Player → Lyrics → Timing'],
+ [/follow synced lyrics|lyrics text size/i,'Settings → Now Playing'],
+ [/streaming diagnostics/i,'Settings → Streaming diagnostics'],
+ [/clear audio cache/i,'Settings → Playback and audio → Clear audio cache'],
+ [/prepare upcoming songs/i,'Settings → Playback and audio → Prepare upcoming songs'],
+ [/equalizer|sleep timer|audio studio|bass boost|playback speed/i,'Settings → Playback and audio → Audio studio'],
+ [/restore and merge|encrypted backup|backup and restore/i,'Settings → Backup and restore'],
+ [/ferrous trending|trending (songs|today|this)|trending.*ferrous/i,'Ferrous Trending → Refresh charts'],
+ [/retry failed songs|resume downloads|offline listening|listen offline|downloads|download song/i,'Library → Downloads'],
+ [/share current song|listening analytics|cloud installation/i,'Settings → Ferrous Cloud'],
+ [/ai ranking|ai recommendations|ai influence/i,'Settings → AI recommendations'],
+ [/accent colour|colour theme|text size/i,'Settings → Appearance']
+]
+function route(q,answer,buttons){
+ const hit=paths.find(([pattern])=>pattern.test(answer))||paths.find(([pattern])=>pattern.test(q))
+ if(!hit||answer.toLowerCase().includes(hit[1].toLowerCase()))return
+ const hint=document.createElement('div')
+ hint.className='path';hint.textContent=hit[1];buttons.before(hint)
+}
 function fallback(q){
  if(/offline|download/i.test(q))return 'For offline listening, choose Download song in the song options. Check Library → Downloads for the completed copy. Check Wi-Fi only and Resume downloads if it is pending.'
  if(/lyric|timing/i.test(q))return 'Open the full player → Lyrics → Timing. Choose Earlier if lines appear late, or Later if they appear early. Start with 100 ms.'
@@ -193,9 +215,10 @@ async function ask(q){
  }
  if(!answer.trim())throw Error('Empty')
  if(pending!==ctrl)return
+ route(q,answer,buttons)
  history.push(q,answer.slice(0,3100))
  action(buttons,'Copy','copy',async b=>{
- try{await navigator.clipboard.writeText(answer);b.innerHTML=icon('check')+'Copied'}
+ try{const hint=a.querySelector(".path");await navigator.clipboard.writeText(hint?answer+"\n\n"+hint.textContent:answer);b.innerHTML=icon('check')+'Copied'}
  catch{const range=document.createRange();range.selectNodeContents(p);const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);b.textContent='Select and copy'}
  setTimeout(()=>b.innerHTML=icon('copy')+'Copy',1700)
  })
