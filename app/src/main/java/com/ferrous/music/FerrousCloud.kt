@@ -46,7 +46,7 @@ internal object CloudContract {
             rows("tracks", false), rows("artists", true))
     }
     const val backend = "https://ferrous-backend-liard.vercel.app/api/v1"
-    const val version = "1.24.0"
+    const val version = "1.25.0"
     const val batchSize = 50
     private fun hash(value: String) = MessageDigest.getInstance("SHA-256").digest(value.toByteArray()).joinToString("") { "%02x".format(it) }
     private fun safeId(value: String) = if (value.matches(Regex("[A-Za-z0-9:_-]{1,128}"))) value else "id:" + hash(value)

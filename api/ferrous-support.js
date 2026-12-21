@@ -12,6 +12,7 @@ async function live(url,ttl){
  }catch{return null}
 }
 
+const {mobileInstructions,snapshot}=require('../lib/ferrous-assistant.js')
 const {retrieve}=require('../lib/ferrous-guide.js')
 const cloud='https://ferrous-backend-liard.vercel.app'
 async function release(){
@@ -213,16 +214,17 @@ module.exports=async(req,res)=>{
  limits.set(ip,bucket)
  if(++bucket.n>10)return res.status(429).end()
  const q=history.at(-1).trim()
+ const mobile=req.body.client==='android-1.25'
  const local=social(q)
  function reply(text){
    res.setHeader('Content-Type','text/plain; charset=utf-8')
    res.write(text)
    return res.end()
  }
- if(local)return reply(local)
+ if(local)return reply(mobile&&local.startsWith('Hi!')?'Hi! I’m Ferrous Assistant. What would you like to play or change?':local)
  const intent=plan(q)
- const safeOverview=intent.broad && /^[a-z ?!,.']+$/i.test(q) && !/\b(kaise|kya|hai|batao|kasa|kashi)\b/i.test(q)
- const keys=(process.env.FERROUS_SUPPORT_KEYS||'').split(',').filter(Boolean)
+ const safeOverview=!mobile&&intent.broad && /^[a-z ?!,.']+$/i.test(q) && !/\b(kaise|kya|hai|batao|kasa|kashi)\b/i.test(q)
+ const keys=[...new Set([process.env.FERROUS_SUPPORT_KEYS,process.env.FERROUS_ASSISTANT_EXTRA].join(',').split(',').map(k=>k.trim()).filter(Boolean))]
  // Exclude stale, path-only replies from prior sessions and isolate new overview requests.
  const turns=[]
  if(!intent.broad)for(let i=0;i<history.length-1;i+=2){
@@ -237,23 +239,26 @@ module.exports=async(req,res)=>{
  const playbackHelp=/\b(?:songs?|tracks?|playback|music|audio|streaming)\b/i.test(q)&&/fail|won.t|can.t|not play|cannot|why|offline|still play|doesn.t/i.test(q)
  if(serviceQuery&&!playbackHelp)return reply(report(op))
  const evidence=retrieve(turns,intent)
+ if(mobile)info.appSnapshot=snapshot(req.body.snapshot)
  const guide="Ferrous Android 1.24.0. Use only relevant excerpts below for app facts. Preserve exact control names and complete paths. Bracketed references are internal. Never show IDs or infer missing menus. Ask for clarification if evidence is insufficient.\n"+evidence.text
  const responseMode=task(intent)+' '+evidence.guidance
+ const identity=mobile?mobileInstructions+'\n'+instructions.slice(instructions.indexOf('Treat the guide')).replace("You can't see the user's phone, private logs or library.","Use only the shared app snapshot for personal facts."):instructions
  let payload=JSON.stringify({
- systemInstruction:{parts:[{text:instructions+'\n\nReference only:\n'+guide+'\nCurrent data:\n'+JSON.stringify(info)+'\n'+liveRules+'\n\nResponse guidance: '+responseMode}]},
+ systemInstruction:{parts:[{text:identity+'\n\nReference only:\n'+guide+'\nCurrent data:\n'+JSON.stringify(info)+'\n'+liveRules+'\n\nResponse guidance: '+responseMode}]},
  contents:turns.map((text,i)=>({role:i%2?'model':'user',parts:[{text}]})),
  generationConfig:{thinkingConfig:{thinkingLevel:'MINIMAL'},maxOutputTokens:intent.detailed?1600:1100,temperature:0.32}})
  let throttled=false,corrected=false
  const start=turn++
+ const deadline=Date.now()+25000
  for(let j=0;j<keys.length;j++){
  const i=(start+j)%keys.length
- if(cooldown.get(i)>Date.now())continue
+ if(cooldown.get(i)>Date.now()||Date.now()>=deadline)continue
  try{
- const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':keys[i]},body:payload,signal:AbortSignal.timeout(11500)})
+ const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':keys[i]},body:payload,signal:AbortSignal.timeout(Math.max(1,Math.min(11500,deadline-Date.now())))})
  if(!r.ok){
  console.warn('Support upstream',r.status)
  cooldown.set(i,Date.now()+Math.max(30,Number(r.headers.get('retry-after'))||0)*1000)
- if(r.status===429){throttled=true;break}
+ if(r.status===429)throttled=true
  continue
  }
  res.setHeader('Content-Type','text/plain; charset=utf-8')
@@ -266,7 +271,7 @@ module.exports=async(req,res)=>{
      if(!p.text||p.thought)continue
      held+=p.text
      if(!started&&held.length<minLength)continue
-     const boundary=held.match(/^([\s\S]*[.!?।。](?=\s))/u)
+     const boundary=held.split(/\n\s*@fe /)[0].match(/^([\s\S]*[.!?।。](?=\s))/u)
      if(boundary){
        res.write(boundary[1]);started=true
        held=held.slice(boundary[1].length)

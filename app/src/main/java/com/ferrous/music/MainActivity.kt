@@ -348,6 +348,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        assistant?.close()
         portraitExecutor.shutdownNow()
         handler.removeCallbacksAndMessages(null)
         launch?.destroy()
@@ -602,7 +603,8 @@ class MainActivity : Activity() {
             "Sound" -> sound(body)
             "Artist" -> artist(body)
         }
-        body.addView(design.gap(23))
+        body.addView(design.gap(if(screen=="Profile")23 else 72))
+        if(screen!="Profile")attachAssistant(wrap,content)
         if (screen in listOf("Home", "Search", "Discover", "Library", "Detail", "Settings", "Artist", "Sound", "Queue", "Trending")) {
             chrome = design.column()
             mini = FrameLayout(this)
@@ -735,6 +737,208 @@ class MainActivity : Activity() {
         }
         val name = preferences.value("listener_name", "").trim()
         return if (name.isEmpty()) message else "$message, $name"
+    }
+
+    private var assistant: AssistantPanel? = null
+    private val assistantHistory = mutableListOf<String>()
+    private var assistantTracks = emptyList<Track>()
+    private fun attachAssistant(wrap: FrameLayout, content: ScrollView) {
+        val fab = ImageView(this).apply {
+            contentDescription = "Ferrous Assistant"
+            background = design.shape(palette.accent, 24)
+            setImageResource(R.drawable.brand)
+            clipToOutline = true
+            elevation = dp(5).toFloat()
+            design.tap(this, 24) { openAssistant() }
+        }
+        wrap.addView(fab, FrameLayout.LayoutParams(dp(48), dp(48), Gravity.END or Gravity.TOP).apply { marginEnd = dp(15) })
+        content.addOnLayoutChangeListener { _,_,_,_,bottom,_,_,_,_ -> fab.translationY = (bottom - dp(60)).coerceAtLeast(0).toFloat() }
+        if (design.motion && assistantHistory.isEmpty()) {
+            fab.alpha = 0f
+            fab.animate().alpha(1f).setDuration(150).start()
+        }
+    }
+
+    private fun openAssistant() {
+        val locked = preferences.enabled("private_session")
+        if (locked) { assistantHistory.clear(); assistantTracks = emptyList() }
+        assistant?.close()
+        assistant = AssistantPanel(this,design,greeting(),locked,assistantHistory,::assistantSnapshot,
+            ::assistantPerform,::assistantLookup,::assistantStore,{ assistantTracks=it }) { action,t ->
+            if(action=="play") play(t,PlayMode.SEARCH) else trackOptions(t)
+        }.also { it.show() }
+    }
+
+    private fun assistantSnapshot(): JSONObject {
+        if(preferences.enabled("private_session")) return JSONObject()
+        fun titles(list:List<Track>) = list.filter { it.provider in listOf("youtube","spotify") }
+            .take(6).joinToString(" | ") { "${it.title} – ${it.artist}" }.take(300)
+        val info=JSONObject().put("privateListening",false)
+            .put("screen",when(screen) { "Settings"->"Settings $subPage"; "Library"->"Library $tab"; else->screen })
+            .put("state",when { PlaybackView.pending!=null->"loading";PlaybackView.error!=null->"playback error";controller?.isPlaying==true->"playing";else->"idle or paused" })
+            .put("track",titles(listOfNotNull(PlaybackView.track)))
+            .put("liked",titles(library.liked)).put("recent",titles(library.recent))
+            .put("results",titles(assistantTracks)).put("next",titles(PlaybackView.queue))
+            .put("artists",preferences.names("taste_artists").joinToString())
+            .put("profile",preferences.names("taste_genres").joinToString())
+            .put("counts","Liked ${library.liked.size}, recent ${library.recent.size}, queued ${PlaybackView.queue.size}, downloads ${savedDownloads?.size ?: "unknown"}")
+            .put("playlists",localPlaylists().keys.take(12).joinToString())
+        val defaults=mapOf("theme" to "dark","accent" to "lavender","speed" to "1.0","exploration" to "0.3","font_scale" to "1.15","lyrics_size" to "22","wave_prefetch" to "auto","eq_preset" to "Flat")
+        val enabled=setOf("autoplay","personalized","lyrics_follow","player_artists","mini_art","player_moment","nav_labels","art_colours","mini_progress","smooth")
+        val states=AssistantAction.toggles.map { "$it=${preferences.enabled(it,it in enabled)}" } +
+            defaults.map { (key,v)->"$key=${preferences.value(key,v)}" }
+        return info.put("settings",states.joinToString())
+    }
+
+    private fun assistantLookup(plan:List<AssistantAction>, done:(List<Track>,String)->Unit) {
+        fun arg(kind:String)=plan.firstOrNull { it.kind==kind }?.value.orEmpty()
+        val source=arg("list").ifBlank { "last" }
+        val terms=arg("find").split('|').map { it.trim() }.filter { it.isNotEmpty() }
+        val filters=arg("filter").split('|').map { normalizeKey(it) }.filter { it.isNotEmpty() }
+        val count=arg("take").toIntOrNull() ?: if(terms.isEmpty()) 500 else 20
+        val existing=if(source.startsWith("playlist:"))localPlaylists().entries.firstOrNull { it.key.equals(source.substringAfter(':'),true) }?.value.orEmpty() else when(source) {
+            "liked" -> library.liked
+            "recent" -> library.recent
+            "local" -> library.local
+            "queue" -> PlaybackView.queue.toList()
+            "current" -> listOfNotNull(PlaybackView.track)
+            "picks" -> suggestions()
+            else -> assistantTracks
+        }
+        val cached=(library.local+library.liked+library.recent+savedDownloads.orEmpty()+online).distinctBy(Track::id)
+        val app=applicationContext
+        Work.run({
+            var failed=false
+            val matches=when {
+                terms.isNotEmpty() -> {
+                    val sets=terms.map { term ->
+                        val local=cached.filter { normalizeKey("${it.title} ${it.artist} ${it.album}").contains(normalizeKey(term)) }
+                        val found=runCatching { repository.search(term) }.getOrElse { failed=true; emptyList() }
+                        (local+found).distinctBy(::songKey)
+                    }
+                    (0 until (sets.maxOfOrNull { it.size } ?: 0)).flatMap { i -> sets.mapNotNull { it.getOrNull(i) } }
+                }
+                source=="downloads" -> Downloads.list(app)
+                source=="top" || source=="revisit" -> Track.list(repository.recap().optJSONArray(source))
+                else -> existing
+            }
+            val filtered=matches.distinctBy(Track::id).filter { t ->
+                filters.isEmpty() || filters.any { name -> (" "+normalizeKey(t.artist)+" ").contains(" $name ") }
+            }
+            val sorted=when(arg("sort")){
+                "artist" -> filtered.sortedBy { it.artist.lowercase() }
+                "title" -> filtered.sortedBy { it.title.lowercase() }
+                "album" -> filtered.sortedBy { it.album.lowercase() }
+                "reverse" -> filtered.reversed()
+                else -> filtered
+            }
+            sorted.take(count) to failed
+        }) { result ->
+            if(isDestroyed)return@run
+            val (tracks,failed)=result.getOrNull() ?: (emptyList<Track>() to true)
+            val label=when {
+                failed && tracks.isEmpty() -> "Couldn’t load songs. Check your connection and retry."
+                tracks.isEmpty() -> "No matching tracks. Try the song title, film or another artist spelling."
+                else -> "${tracks.size} tracks selected · Uncheck any to skip" + if(failed)" · Some searches failed" else ""
+            }
+            done(tracks,label)
+        }
+    }
+
+    private fun assistantStore(name:String,tracks:List<Track>){
+        if(name.isBlank()) { playList(tracks);return }
+        inputDialog("Save ${tracks.size} tracks", "Playlist name", name) { title ->
+            val current=localPlaylists().keys.firstOrNull { it.equals(title,true) }
+            fun save(){
+                val lists=localPlaylists()
+                val key=current ?: title
+                val before=lists[key].orEmpty()
+                val merged=(before+tracks).distinctBy(Track::id)
+                lists[key]=merged
+                savePlaylists(lists)
+                showMessage("Added ${merged.size-before.size} tracks to $key")
+                showDetail(Detail(key,merged.firstOrNull()?.art.orEmpty(),merged,true))
+            }
+            if(current!=null)confirm("Add to $current?", "Existing songs stay in order. Duplicate tracks are skipped.") { save() }
+            else save()
+        }
+    }
+
+    private fun assistantPerform(a:AssistantAction) {
+        val track=PlaybackView.track
+        val value=a.value
+        when(a.kind){
+            "open" -> when(value){
+                "Home","Discover","Search","Player","Library","Queue","Settings" -> navigate(value)
+                "Trending" -> openTrending()
+                "Downloads","Liked","Recent","Playlists","On device" -> {
+                    tab=value
+                    if(screen=="Library")render() else navigate("Library")
+                    if(tab=="Downloads")readDownloads()
+                }
+                "Audio studio" -> openSound(if(screen=="Player") "Player" else "Settings")
+                "Listening profile" -> openProfile()
+                "Your listening" -> listeningRecap()
+                "Import audio files" -> chooseFiles()
+                "Backup and restore" -> actionDialog("Library only · No audio or API keys",listOf("Create encrypted backup","Restore and merge")) { backupPicker(it==0) }
+                "Streaming diagnostics" -> { navigate("Settings");showMessage("Open Streaming diagnostics") }
+                "Lyrics" -> if(track==null)showMessage("Play a song first.") else {navigate("Player");if(!lyricsOpen)toggleLyrics()}
+                else -> {subPage=value;navigate("Settings",true)}
+            }
+            "do" -> when(value){
+                "pause" -> controller?.pause()
+                "resume" -> if((controller?.mediaItemCount ?: 0)>0)controller?.play() else showMessage("Choose a song first.")
+                "previous","next" -> command(value)
+                "output" -> showOutput()
+                "new playlist" -> newPlaylist()
+                "play liked","play downloads","play picks" -> {
+                    val songs=when(value){"play liked"->library.liked;"play downloads"->savedDownloads.orEmpty();else->suggestions()}
+                    if(songs.isEmpty())showMessage("No songs available.") else playList(songs)
+                }
+                else -> if(track==null)showMessage("Play a song first.") else when(value){
+                    "retry" -> command("reload",track)
+                    "like" -> vote(track,1)
+                    "unlike" -> if(library.liked.any { it.id==track.id })vote(track,0) else showMessage("Song isn't liked.")
+                    "hide" -> vote(track,-1)
+                    "download" -> saveDownloads(listOf(track))
+                    "options" -> trackOptions(track)
+                    "artist" -> pickArtist(track)
+                    "add to playlist" -> addToPlaylist(track)
+                }
+            }
+            "taste" -> {
+                val artists=preferences.names("taste_artists").toList()
+                if(artists.any { it.equals(value,true) })showMessage("Already a favourite artist.")
+                else if(artists.size>=8)openProfile()
+                else finishProfile(preferences.value("listener_name",""),preferences.names("taste_genres").toList(),artists+value)
+            }
+            "set" -> {
+                val key=a.key
+                val v=a.choice
+                when(key){
+                    "timer" -> command("sleep",minutes=v.toInt())
+                    "shift" -> {
+                        if(track==null)return showMessage("Play a song first.")
+                        val k="shift:${track.id}"
+                        val old=preferences.value(k,"0").toLongOrNull() ?: 0L
+                        preferences.set(k,if(v=="0")"0" else (old+v.toLong()).coerceIn(-10000L,10000L).toString())
+                        highlightLyrics()
+                    }
+                    in AssistantAction.toggles -> preferences.set(key,v=="on")
+                    else -> preferences.set(key,v)
+                }
+                if(key=="eq_preset")preferences.set("eq",true)
+                if(key in listOf("speed","eq","eq_preset"))commandIfReady("audio-settings")
+                if(key in listOf("wave_prefetch","shuffle","autoplay","exploration"))commandIfReady("refresh")
+                if(key in listOf("battery_saver","theme","accent","font_scale","type","interface_font","reduced"))setDesign()
+                if(key in listOf("battery_saver","smooth"))refreshDisplay()
+                if(key=="battery_saver")cancelSelectionWarmup()
+                if(key=="private_session"){assistantHistory.clear();assistantTracks=emptyList()}
+                if(key in listOf("private_session","personalized","battery_saver","exploration")){aiChanged();loadFeed(refresh=true)}
+                render(true)
+                if(key!="timer")showMessage(a.label)
+            }
+        }
     }
 
     private fun openProfile() {
