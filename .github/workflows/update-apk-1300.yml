@@ -1,0 +1,31 @@
+name: Update Ferrous APK links
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/update-apk-1300.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          p = Path('index.html')
+          data = p.read_bytes()
+          old = b'https://pub-b4e24f88af5a4beea6c636971c684724.r2.dev/Ferrous-1.24.0-arm64.apk'
+          new = b'https://pub-b4e24f88af5a4beea6c636971c684724.r2.dev/Ferrous-1.30.0.apk'
+          if old in data:
+              p.write_bytes(data.replace(old,new).replace(b'1.24.0',b'1.30.0'))
+          assert new in p.read_bytes() and old not in p.read_bytes()
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html
+          if ! git diff --cached --quiet; then
+            git commit -m 'Update Ferrous download to 1.30.0'
+            git push origin HEAD:main
+          fi
