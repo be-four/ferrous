@@ -38,9 +38,13 @@ dialog{position:fixed;inset:auto max(var(--gap),2vw) calc(var(--gap) + var(--key
 dialog[open]{display:flex;flex-direction:column;animation:enter .28s cubic-bezier(.2,.85,.2,1)}
 dialog::backdrop{background:#19182733}
 header{display:flex;align-items:center;gap:10px;padding:13px 14px 13px 18px;background:white;border-bottom:1px solid var(--edge)}
+header .brand{display:grid;gap:1px}
+#status{justify-content:flex-start;color:var(--muted);font-size:12px;gap:5px;min-height:23px;border-radius:6px}
+#status svg{width:15px;height:15px}
+#status:disabled{opacity:.6}
 header strong{font-weight:600;font-size:16px;letter-spacing:-.035em}
-header button,form button{width:40px;height:40px;border-radius:50%;flex:none}
-header button{margin-left:auto}
+header>button,form button{width:40px;height:40px;border-radius:50%;flex:none}
+header>button{margin-left:auto}
 #close{margin-left:0;background:#f3f2f6}
 #reset[hidden]+#close{margin-left:auto}
 main{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#cdcad4 transparent}
@@ -83,7 +87,7 @@ form button:disabled{background:#eceaf0;color:#76717e}
 </style>
 <button id="open" title="Ferrous Support" aria-haspopup="dialog" aria-label="Open Ferrous Support">${logo}<span>Support</span></button>
 <dialog aria-label="Ferrous Support">
-<header>${logo}<strong>Ferrous Support</strong>
+<header>${logo}<div class="brand"><strong>Ferrous Support</strong><button id="status">${icon("play")}Check Cloud status</button></div>
 <button id="reset" title="New chat" aria-label="New chat" hidden>${icon('reset')}</button>
 <button id="close" aria-label="Close">${icon('close')}</button></header>
 <main><aside>
@@ -131,6 +135,7 @@ $('#reset').onclick=()=>{
 function fit(){
  input.style.height='40px'
  input.style.height=Math.min(106,Math.max(40,input.scrollHeight))+'px'
+ $('#status').disabled=!!pending
  send.disabled=!pending&&!input.value.trim()
  const name=pending?'Stop':'Send'
  if(send.getAttribute('aria-label')!==name){
@@ -184,7 +189,9 @@ function fallback(q){
  if(/403|won’t play|cannot play|buffering/i.test(q))return 'Try another song, then tap Retry on the original. If several tracks fail, compare Wi-Fi and mobile data and check Settings → Streaming diagnostics.'
  return ''
 }
-async function ask(q){
+const statusPrompt='Check Ferrous Cloud status and uptime'
+$('#status').onclick=()=>ask(statusPrompt,true)
+async function ask(q,statusCheck=false){
  if(pending)return
  if(/(?:AQ\.|AIza)[\w-]{25,}|sk-[\w-]{18,}/.test(q)){
  input.value=q;input.setCustomValidity('Remove the private key from your question.');input.reportValidity();input.oninput=()=>{input.setCustomValidity('');fit()};fit();return
@@ -202,7 +209,7 @@ async function ask(q){
  const timer=setTimeout(()=>ctrl.abort('timeout'),34000)
  let answer=''
  try{
- const r=await fetch('/api/ferrous-support',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[...history.slice(-12),q]}),signal:ctrl.signal})
+ const r=await fetch('/api/ferrous-support',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({statusCheck,messages:[...history.slice(-12),q]}),signal:ctrl.signal})
  if(!r.ok)throw Error(String(r.status))
  if(!r.headers.get('content-type')?.includes('text/plain'))throw Error('Unexpected response')
  const reader=r.body.getReader(),decoder=new TextDecoder()
@@ -217,6 +224,7 @@ async function ask(q){
  if(!answer.trim())throw Error('Empty')
  if(pending!==ctrl)return
  route(q,answer,buttons)
+ if(statusCheck)action(buttons,'Refresh','reset',()=>ask(statusPrompt,true))
  history.push(q,answer.slice(0,3100))
  action(buttons,'Copy','copy',async b=>{
  try{const hint=a.querySelector(".path");await navigator.clipboard.writeText(hint?answer+"\n\n"+hint.textContent:answer);b.innerHTML=icon('check')+'Copied'}
@@ -235,7 +243,7 @@ async function ask(q){
  if(e.message!=='422')action(buttons,'Retry','reset',()=>{
  if(pending)return
  if(a===chat.lastChild){a.remove();me.remove()}
- ask(q)
+ ask(q,statusCheck)
  }).className='retry'
  }finally{
  clearTimeout(timer)
