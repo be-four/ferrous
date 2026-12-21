@@ -179,6 +179,27 @@ function task({broad,detailed,explain}){
  if(explain)return 'Answer the actual question with an explanation and an example where useful. Do not respond with just a location.'
  return 'Respond naturally to the latest message. Include navigation only when it directly helps with this task.'
 }
+// Flush the last event even if the upstream stream omits its final newline.
+async function* candidates(body){
+ const decoder=new TextDecoder()
+ let buf=''
+ async function* lines(){
+   for await(const chunk of body){
+     buf+=decoder.decode(chunk,{stream:true})
+     const rows=buf.split('\n')
+     buf=rows.pop()
+     yield* rows
+   }
+   yield buf+decoder.decode()
+ }
+ for await(const line of lines()){
+   if(!line.startsWith('data:'))continue
+   const data=line.slice(5).trim()
+   if(!data||data==='[DONE]')continue
+   const candidate=JSON.parse(data).candidates?.[0]
+   if(candidate)yield candidate
+ }
+}
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','no-store')
  if(req.method!=='POST')return res.status(405).end()
@@ -221,7 +242,7 @@ module.exports=async(req,res)=>{
  let payload=JSON.stringify({
  systemInstruction:{parts:[{text:instructions+'\n\nReference only:\n'+guide+'\nCurrent data:\n'+JSON.stringify(info)+'\n'+liveRules+'\n\nResponse guidance: '+responseMode}]},
  contents:turns.map((text,i)=>({role:i%2?'model':'user',parts:[{text}]})),
- generationConfig:{thinkingConfig:{thinkingLevel:'MINIMAL'},maxOutputTokens:intent.detailed?1400:780,temperature:0.32}})
+ generationConfig:{thinkingConfig:{thinkingLevel:'MINIMAL'},maxOutputTokens:intent.detailed?1600:1100,temperature:0.32}})
  let throttled=false,corrected=false
  const start=turn++
  for(let j=0;j<keys.length;j++){
@@ -236,27 +257,34 @@ module.exports=async(req,res)=>{
  continue
  }
  res.setHeader('Content-Type','text/plain; charset=utf-8')
- const decoder=new TextDecoder()
- let buf='',held='',started=false
+ let held='',started=false,finish=''
  const minLength=intent.broad?(intent.detailed?480:140):intent.explain?92:0
- for await(const chunk of r.body){
- buf+=decoder.decode(chunk,{stream:true})
- const lines=buf.split('\n')
- buf=lines.pop()
- for(const line of lines)if(line.startsWith('data:')&&line.slice(5).trim()!=='[DONE]'){
- const parts=JSON.parse(line.slice(5)).candidates?.[0]?.content?.parts||[]
- for(const p of parts)if(p.text&&!p.thought){
-   if(started){res.write(p.text);continue}
-   held+=p.text
-   if(held.length>=minLength){
-     res.write(held);held='';started=true
+ // Hold the unfinished sentence. Never present a torn event as a completed step.
+ for await(const candidate of candidates(r.body)){
+   if(candidate.finishReason)finish=candidate.finishReason
+   for(const p of candidate.content?.parts||[]){
+     if(!p.text||p.thought)continue
+     held+=p.text
+     if(!started&&held.length<minLength)continue
+     const boundary=held.match(/^([\s\S]*[.!?।。](?=\s))/u)
+     if(boundary){
+       res.write(boundary[1]);started=true
+       held=held.slice(boundary[1].length)
+     }
    }
  }
+ const incomplete=(finish&&finish!=='STOP')||/\b(?:the|a|an|and|or|then|to|tap|select|open|your|from|with|in|on|for|by|at)$|[→,:-]$/i.test(held.trim())
+ if(incomplete){
+   if(started){
+     res.write('\n\nThis answer was interrupted. Please ask again for the remaining steps.')
+     return res.end()
+   }
+   continue
  }
- }
- if(started)return res.end()
+ if(started){if(held)res.write(held);return res.end()}
  if(safeOverview && held.trim().length<minLength)return reply(overviewGuide)
  if(held.trim()){
+   if(!intent.explain&&/→ (Earlier|Later) by (100|500) ms$/i.test(held.trim()))return reply(held)
    if(!/^(Settings|Library|Player)\s*→[^\n]{0,100}$/i.test(held.trim()))return reply(held)
    if(!corrected){
      corrected=true
