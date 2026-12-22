@@ -1,4 +1,4 @@
-name: Update Ferrous APK links
+name: Publish Ferrous 1.30.0 from verified Android binary
 on:
   push:
     branches: [main]
@@ -7,25 +7,28 @@ on:
 permissions:
   contents: write
 jobs:
-  update:
-    runs-on: ubuntu-latest
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - run: |
-          python - <<'PY'
-          from pathlib import Path
-          p = Path('index.html')
-          data = p.read_bytes()
-          old = b'https://pub-b4e24f88af5a4beea6c636971c684724.r2.dev/Ferrous-1.24.0-arm64.apk'
-          new = b'https://pub-b4e24f88af5a4beea6c636971c684724.r2.dev/Ferrous-1.30.0.apk'
-          if old in data:
-              p.write_bytes(data.replace(old,new).replace(b'1.24.0',b'1.30.0'))
-          assert new in p.read_bytes() and old not in p.read_bytes()
-          PY
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add index.html
-          if ! git diff --cached --quiet; then
-            git commit -m 'Update Ferrous download to 1.30.0'
-            git push origin HEAD:main
+      - name: Compare with saved Ferrous APK
+        run: |
+          set -euo pipefail
+          file=Ferrous-1.30.0-arm64.apk
+          curl --proto '=https' --proto-redir '=https' -fsSL --retry 2 --max-time 120 'https://pub-b4e24f88af5a4beea6c636971c684724.r2.dev/Ferrous-1.30.0.apk' -o "$file"
+          sha256sum "$file"
+          echo "2ce4308a508ed8d61ffff577fe4fce4fd50fb750d51a448c3f9ccd1562d91e87  $file" > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          unzip -tq "$file"
+      - name: Publish once and verify download
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if ! gh release view v1.30.0 >/dev/null 2>&1; then
+            gh release create v1.30.0 Ferrous-1.30.0-arm64.apk SHA256SUMS.txt --prerelease --target "$GITHUB_SHA" --title 'Ferrous 1.30.0 · Android ARM64' --notes 'Prebuilt test APK supplied by the developer. The tag records the distribution snapshot. The Android sources at this tag are from 1.25.0. Verify the APK against SHA256SUMS.txt.'
           fi
+          curl -fsSL --retry 3 "https://github.com/$GH_REPO/releases/download/v1.30.0/Ferrous-1.30.0-arm64.apk" -o check.apk
+          cmp check.apk Ferrous-1.30.0-arm64.apk
