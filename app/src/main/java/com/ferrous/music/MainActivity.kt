@@ -3251,6 +3251,7 @@ class MainActivity : Activity() {
     }
 
     private fun settings(body: LinearLayout) {
+        if (AboutDeveloper.intercept(this, body, subPage)) return
         heading(body, subPage.ifBlank { "Settings" })
         when (subPage) {
             "" -> {
