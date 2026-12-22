@@ -1,63 +1,133 @@
-# Ferrous 1.21.0 • Wave Streamer
+<p align="center">
+  <a href="https://ferrous-music.vercel.app/#download"><img src="docs/media/ferrous.svg" alt="Ferrous — visit the website to download the Android music player" width="100%"></a>
+</p>
+<h2 align="center"><a href="https://ferrous-music.vercel.app/#download">Visit Ferrous &amp; download for Android ↗</a></h2>
+<p align="center">
+  <a href="https://github.com/be-four/ferrous/releases/download/v1.30.0/Ferrous-1.30.0-arm64.apk"><img alt="Download ARM64 APK 1.30.0" src="https://img.shields.io/badge/ARM64_APK-1.30.0-cbb4f6?style=for-the-badge&amp;logo=android&amp;logoColor=3DDC84"></a>
+  <a href="https://github.com/be-four/ferrous/releases/tag/v1.30.0"><img alt="GitHub prerelease and checksum" src="https://img.shields.io/badge/GitHub-Pre--release-ffd1b1?style=for-the-badge&amp;logo=github"></a>
+  <a href="https://github.com/be-four/ferrous/actions/workflows/build-apk.yml"><img alt="Android build status" src="https://github.com/be-four/ferrous/actions/workflows/build-apk.yml/badge.svg?branch=main"></a>
+</p>
+<p align="center"><a href="https://ferrous-music.vercel.app/#listen">Try the web player</a> · <a href="#tour">Screens</a> · <a href="#playback">Playback</a> · <a href="#build">Build</a> · <a href="support.md">Help</a> · <a href="https://github.com/be-four/ferrous/issues">Issues</a></p>
 
-This ARM64 test APK updates Ferrous 1.20.0 (com.ferrous.music.studio, version code 35). The Ferrous catalog, listening profile and ranking algorithms are retained. The Wave 1.2.0 engine uses yt-dlp 2026.12.12 inside Python 3.12 and the ytmstream loopback relay. One Python session handles extraction and media requests per recording. Retry invalidates cached stream details. The player offers an external YouTube Music link for service denials. Resolution, HTTP headers and the remote audio request stay in Python. Media3 receives a loopback address and a representation-specific opaque cache key.
+**Ferrous is an independent Android music player.** Start a mix around a favourite artist, follow the lyrics as a song plays, or take a collection offline. Your library brings downloaded tracks, on-device audio, playlists and listening history together.
 
-## Playback and audio
+> **Which version should I use?** The website serves the developer-supplied **1.30.0 ARM64 test APK**. The screenshots below show that app. The source on `main` builds from **1.25.0** with subsequent changes, including local Wrapped. The 1.30.0 tag records distribution of a prebuilt APK. Building that tag will produce a different app.
 
-The default setting prepares the first 512 KiB of the next three queued songs, then fills the queue in order on unmetered networks. A single worker advances through a rolling window of up to 10 tracks or 144 MiB. A song with no reported length only gets an opening segment. On metered networks only one opening segment is scheduled. Restricted Data Saver mode pauses metered prefetch. The next recommendation is eligible when there is no explicit queue. Shuffle reuses its predicted selection. Play next overrides shuffle.
+## Tour
 
-The foreground player buffers the current track progressively, up to eight minutes or a target of 12 MiB on unmetered connections. It falls back to a shorter forward buffer on metered connections. Streaming starts as soon as the player has enough data. The 350 ms setting is a buffer threshold, not a startup time guarantee. Pause, buffering, changing the queue or switching tracks can interrupt the prefetch worker. Matching and resolution can share in-flight work. Foreground playback can proceed without waiting for a full prefetch.
+### Find a starting point
 
-The audio cache uses a 192 MiB least-recently-used limit inside the app cache directory. Signed URLs stay in memory. The key incorporates the recording ID, format, size and media revision. The cache is temporary and does not provide offline listening. Settings > Playback and audio lets you choose the full queue, next intro only or no advance preparation, and clear cached audio independently of downloads.
+<p align="center">
+<a href="docs/media/home.webp"><img src="docs/media/home.webp" width="31%" alt="Home with listening recaps, a saved session and Daily Mixes"></a>
+<a href="docs/media/albums.webp"><img src="docs/media/albums.webp" width="31%" alt="Albums, artist picks and After hours"></a>
+<a href="docs/media/discover.webp"><img src="docs/media/discover.webp" width="31%" alt="Discover with Late Night, Focus, Energy and Ambient"></a>
+</p>
 
-## Building and tests
+**Home** picks up a saved session where you left it. Scroll down for albums and artist picks. In **Discover**, choose a mood such as Focus or Late Night, then pick a track from *Your next listen*. Tap any screenshot to inspect it at a larger size.
 
-Use JDK 17, Android SDK 35 and Python 3.12. Run ./gradlew -PferrousArm64Only assembleDebug testDebugUnitTest. The provided APK uses cached Android wheels for the existing Ferrous catalog packages. A local rebuild uses a new debug signing key unless configured otherwise. No private signing material is included.
+### From a search to an offline collection
 
-Run PYTHONPATH=app/src/main/python python -m unittest discover -s tests with the catalog dependencies installed. The tests include full-file and ranged transfers of the included ember.mp3 through the local HTTP relay with a simulated origin. Live host tests resolved both Z3Q8oUjKNm4 and QWomgoULLr4. Both audio requests returned HTTP 403 Site Unavailable. Live playback on the phone remains unverified. The app does not bypass sign-in requirements.
+<p align="center">
+<a href="docs/media/search.webp"><img src="docs/media/search.webp" width="31%" alt="Search for Laavan by song, album or artist"></a>
+<a href="docs/media/daily-mix.webp"><img src="docs/media/daily-mix.webp" width="31%" alt="Daily Mix 2 with Play and Download all actions"></a>
+<a href="docs/media/library.webp"><img src="docs/media/library.webp" width="31%" alt="Library with downloads, playlists, likes and local audio"></a>
+</p>
 
-## Settings → Update packages
+1. Search by **song, album or artist**. A Spotify link can help identify a recording. An audio link supplies a playable source directly.
+2. Open a mix to see its track list. Play it in order, add a song to the queue or choose **Download all** for music you have permission to save.
+3. Check **Library → Downloads** before going offline. **On device** lists local audio separately. A track that played recently may only be in temporary cache.
 
-Check for updates queries the latest release of each supported distribution on PyPI. Update all repeats the check and installs available compatible pure Python wheels in private storage. The installer uses the embedded interpreter directly. It has no shell, pip command prompt, custom indexes or source builds. The six APK-managed entries include the installer dependency packaging, NumPy, pandas and the native runtime libraries. Android, Python and Media3 themselves require new builds.
+**Wrapped** is available from Home and Library. In this source tree, the recap uses the phone’s calendar for today, the previous Monday–Sunday week and the previous month. It counts up to 3,000 recent local events, leaving out skips, hidden songs and listens under two seconds. Open *Most played* to play those songs again.
 
-Each downloaded wheel must pass HTTPS origin, SHA-256, path, size, metadata, Python compatibility and package dependency checks. PyPI supplies both the files and the expected hashes. This detects corruption but cannot guarantee publisher trust or future API compatibility. Unavailable packages remain unchanged. A dependency conflict blocks the batch. No listening data or account credentials are sent to PyPI.
+### Assistant and listening controls
 
-After an update, use Open app info, force stop Ferrous and reopen it. Startup verifies stored files and imports before activating the batch. On failure the app falls back to bundled packages. Restore bundled packages schedules a reset on the next cold launch. Old files are cleaned during the next check. When changing the bundled wheels, refresh bundle_versions.py from the exact distribution metadata and change the private package directory version in MusicData.kt.
+<p align="center">
+<a href="docs/media/assistant.webp"><img src="docs/media/assistant.webp" width="39%" alt="Ferrous Assistant with playlist, soundtrack and sound prompts"></a>
+<a href="docs/media/settings.webp"><img src="docs/media/settings.webp" width="39%" alt="Settings for the assistant, cloud, lyrics, themes and private listening"></a>
+</p>
 
-## Ferrous 1.18.0
+Try **“Make a playlist of KK and Shreya Ghoshal”**. Inspect the suggestions, tap a cover to play a result and review proposed changes before applying them. Use the Fe button to return to the assistant.
 
-Lyrics use one chosen size throughout the song. The active line uses colour and stays centred when following is enabled. The full player omits bracketed From credits. The Search album and artist tabs show covers, with matching artist portraits loaded for visible rows where available.
+| Control | What changes |
+| --- | --- |
+| Ferrous Assistant | Select a model and decide whether to include listening context. Messages go to the selected service. |
+| Private listening | Pauses new history, session saving, cloud listening analytics and automatic AI requests. Manual online actions can still send data. |
+| Now Playing | Adjust lyric size and auto-scroll. Synchronized lyrics depend on available timing data. |
+| Appearance | Choose a theme and typography. The screenshots use black surfaces with lavender controls. |
+| Ferrous Cloud | Review device settings, announcements and analytics separately from assistant preferences. |
 
-Long-press your Android home screen and open Widgets → Ferrous. Choose Mini player, Now playing, Up next, Album sleeve, Playback controls or Quick access. Controls use the active Ferrous session. With no session, open Ferrous to start listening. The widgets use playback events without periodic polling.
+## Playback
 
-Settings → Battery saver switches to OLED black while preserving the selected theme, requests 60 Hz, reduces progress updates and motion, disables the automatic screen wake lock and stops speculative queue buffering. Manually requested downloads remain enabled.
+![Playback routes from the queue through a saved file or the Wave Python relay to Media3 and audio output](docs/media/playback.svg)
 
-Tap Download on a song or collection to queue a private offline copy in Library → Downloads. Wave audio uses the existing Python relay. Ferrous checks the audio header, size and complete response length before saving. Downloads require accessible audio and free storage. Keep Ferrous running until the item appears. Offline files survive audio cache clearing. Removing app data or uninstalling Ferrous removes them.
+**A song has two identities.** The library keeps the track and its metadata. A network stream has a separate, temporary address. Ferrous can resolve a fresh address without replacing the track in your playlist.
 
-## Ferrous 1.19.0
+| Stage | Implementation in this repository |
+| --- | --- |
+| Select | [PlayQueue](app/src/main/java/com/ferrous/music/PlayQueue.kt) manages order. [MusicData](app/src/main/java/com/ferrous/music/MusicData.kt) connects Android screens to catalog and local data. |
+| Resolve | [OfflineAudio](app/src/main/java/com/ferrous/music/OfflineAudio.kt) handles saved audio. For online tracks, [Wave](app/src/main/python/wave_adapter.py) and [ytmstream](app/src/main/python/ytmstream) handle resolution and the local HTTP relay. Availability depends on the source. |
+| Play | [PlaybackService](app/src/main/java/com/ferrous/music/PlaybackService.kt) runs Media3. [PlayerLyrics](app/src/main/java/com/ferrous/music/PlayerLyrics.kt) handles the lyrics view. |
+| Prepare | [WavePlan](app/src/main/java/com/ferrous/music/WavePlan.kt) schedules opening segments of up to 512 KiB. The larger queue plan covers up to ten tracks, with a 144 MiB window and 192 MiB cache limit. |
+| Remember | [Listening history](app/src/main/python/listening.py) stores local events and feedback. [SessionStore](app/src/main/java/com/ferrous/music/SessionStore.kt) keeps resume state. |
 
-Library now has a permanent Downloads card above the category tabs. The app reads committed track.json and audio pairs in private storage on a worker thread, including songs saved with 1.18.0. Downloads appear newest first. Play all, Shuffle and selecting a downloaded song build a queue of downloaded items. Keep the previous installation and install the update over it to retain downloaded songs. The temporary streaming cache is separate.
+### How a recommendation reaches the queue
 
-### Optional AI ranking
+```mermaid
+flowchart TD
+  A[Plays and feedback] --> B[Local listening profile]
+  B --> C[Rank candidates]
+  D[Catalog matches] --> C
+  C --> E{AI ranking enabled?}
+  E -->|Yes| F[Provider ranking]
+  E -->|No| G[Local order]
+  F --> H[Play Next suggestions]
+  G --> H
+  H --> I[Choose a track]
+  I --> J[Playback queue]
+```
 
-In Settings → AI recommendations select a provider and add your own API key. Select a preset, fetch models if the service offers GET /models, or enter the provider's exact model ID. Test connection checks a real chat completion with fictional song names. Turn on Use AI ranking to start automatic requests. Tests and ranking can incur charges. Check the provider's spending limits and data policy. The app never includes shared provider credentials.
+The [ranking client](app/src/main/java/com/ferrous/music/AiRanking.kt) and [assistant actions](app/src/main/java/com/ferrous/music/AssistantPlan.kt) have different jobs. Ranking orders candidates. Assistant actions translate a request into controls the player understands. The [website support endpoint](api/ferrous-support.js) uses the [Ferrous guide](support.md).
 
-Google Gemini, Groq, OpenRouter, OpenAI, Anthropic Claude, DeepSeek, Mistral, xAI Grok, Together AI, Cerebras, NVIDIA NIM and Fireworks AI have presets. Model names and plan access can change. The custom option expects an HTTPS base URL such as https://example.org/v1 and a Bearer token. It appends /chat/completions and expects choices[0].message.content. Use only trusted endpoints. Redirects are disabled. Keys are encrypted at rest using Android Keystore and associated with their base URL. Use Remove API key for each provider to erase its saved key. Provider or model changes turn automatic ranking off.
+## Build
 
-Home and Discover share the Made for you list. Play Next applies to automatic suggestions. Both controls are independent. Ferrous first ranks locally and keeps that result while AI runs in the background. AI receives public catalog song titles and artists for up to 16 candidates, the current catalog song, up to 6 likes and 5 recent songs. It returns indices. Missing picks retain their relative order. Malformed, repeated and out-of-range answers are rejected. Manual queues and album order are preserved. Battery saver or disabling personalisation pauses automatic AI requests. Matching results are cached in memory for ten minutes. A failed request triggers a one-minute cooldown.
+<p>
+<a href="https://developer.android.com/media/media3"><img alt="Android Media3" src="https://img.shields.io/badge/Media3-1.5.1-202126?logo=android&amp;logoColor=3DDC84"></a>
+<a href="https://kotlinlang.org/"><img alt="Kotlin JVM 17" src="https://img.shields.io/badge/Kotlin-JVM_17-202126?logo=kotlin"></a>
+<a href="https://chaquo.com/chaquopy/"><img alt="Chaquopy Python 3.12" src="https://img.shields.io/badge/Chaquopy-Python_3.12-202126?logo=python"></a>
+<a href="https://www.sqlite.org/"><img alt="SQLite" src="https://img.shields.io/badge/SQLite-local-202126?logo=sqlite"></a>
+<a href="https://gradle.org/"><img alt="Gradle wrapper" src="https://img.shields.io/badge/Gradle-wrapper-202126?logo=gradle"></a>
+</p>
 
-## 1.20.0
-Home offers manual continuation from a saved checkpoint. Checkpoints include the current track, position, queue and listening mode. Settings includes private listening, streaming diagnostics and AI weighting and request limits. Short-term preferences use confirmed listening and skip events, era, artist, tags and time of day. Downloads persist in private storage, with a foreground notification. On reopening the app interrupted items restart from the beginning. Pause and cancellation operate on the pending batch. Private listening does not anonymize playback network requests or remove previously stored history.
+Install **JDK 17**, **Android SDK 35**, **Build Tools 35.0.0** and **Python 3.12**. Set `ANDROID_HOME` to your SDK directory. See [Gradle configuration](app/build.gradle) for the pinned Python dependencies, minimum API 26 and supported ABIs.
 
-## 1.21.0
-Includes 1.20.0. Use Library > Playlists > Your listening for statistics from retained events. Use Settings > Backup and restore to merge catalog playlists, retained listening events and catalog feedback. Keep the password safe. Local file references, direct sources, downloaded audio, keys, settings and queue are excluded. Existing named playlists take priority. Lyrics > Timing stores a per-song adjustment.
+```bash
+git clone https://github.com/be-four/ferrous.git
+cd ferrous
+export FERROUS_PYTHON="$(command -v python3.12)"
+bash gradlew --no-daemon -PferrousArm64Only testDebugUnitTest assembleDebug
+```
 
-1.21 also adds a Wi-Fi start restriction for network downloads, best-effort artwork for newly saved songs and lyric caching when opening lyrics on a saved song. AI playlist creation sends a prompt and up to 16 catalog choices to the selected provider when explicitly requested. It saves up to 12 validated results. The provider may charge for this request.
+The APK is written to `app/build/outputs/apk/debug/app-debug.apk`. Omit `-PferrousArm64Only` to include x86_64 for an emulator. Android requires matching signing keys for in-place updates. Back up your library before switching builds.
 
-## Phase 2 — 1.22.0 (based on 1.21.0)
+<details>
+<summary><strong>Test the recap, website and release download</strong></summary>
 
-The Android package ID is unchanged; version code is 36. Public bootstrap comes from `https://ferrous-backend-liard.vercel.app/api/v1/bootstrap?app_version=1.22.0`. The launch animation is retained; a native launch notice displays active promotions, news, maintenance and update information, with a bounded wait and cached offline fallback. No sign-in or automatic enrollment is needed. The server does not support cloud preference backup or campaign interaction tracking; preferences and dismissals are local. Cloud analytics are opt-in and use a Keystore-encrypted installation credential; existing legacy consent and queued events are not migrated. The update link opens only the official GitHub release page and never installs silently. Playback is independent of Cloud. This client sends public catalog playback start/completion/pause/skip events and presence; incremental progress, full background WorkManager delivery, and end-to-end live device verification are not included. The server's aggregate counters are not deleted by the installation deletion endpoint.
+With NumPy and pandas installed in the Python environment, run the recap test from the repository root. Use Node.js for the website tests.
 
-GitHub Actions builds a debug-signed ARM64 APK and runs JVM tests. A GitHub-hosted runner's debug signing key is not guaranteed to match a previous APK. For an in-place update use the original signing key through a secure signing process; never commit it.
+```bash
+PYTHONPATH=app/src/main/python python3.12 -m unittest discover -s tests -p 'test_wrapped.py'
+node --test tests/*.test.cjs
+```
 
-Security packaging note: the unrelated Shahid video extractor in the vendored yt-dlp bundle is disabled because GitHub push protection detected embedded AWS credential-like values in the original. No push-protection override is used. YouTube Music extraction and the Wave engine are unchanged.
+Download the [APK](https://github.com/be-four/ferrous/releases/download/v1.30.0/Ferrous-1.30.0-arm64.apk) and [checksum](https://github.com/be-four/ferrous/releases/download/v1.30.0/SHA256SUMS.txt) into the same directory. On Linux, run `sha256sum -c SHA256SUMS.txt` there.
+
+</details>
+
+### Contributing
+
+Include your Android version, app version, source type and the steps that reproduce the problem in a [bug report](https://github.com/be-four/ferrous/issues/new). Remove API keys, signed media URLs and private listening data from logs. For implementation history, see the [earlier engineering notes](docs/history.md), [control app](control/README.md) and [third-party notices](licenses).
+
+---
+
+**Ferrous** · Sujal Wagholikar, Vivaan S and Prasad Panday  
+[Visit the website ↗](https://ferrous-music.vercel.app/) · [Download for Android](https://ferrous-music.vercel.app/#download) · [Releases](https://github.com/be-four/ferrous/releases)
