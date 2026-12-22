@@ -1,0 +1,17 @@
+name: Feature request
+description: Suggest an improvement to the app, website or documentation.
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do?
+      description: Explain the problem and where you encounter it.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe what would make the workflow better and how you'd know it works.
+    validations:
+      required: true

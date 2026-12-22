@@ -1,0 +1,44 @@
+name: Website checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'ferrous-support.js'
+      - 'support.md'
+      - 'README.md'
+      - 'api/**'
+      - 'lib/**'
+      - 'docs/media/**'
+      - 'tests/*.test.cjs'
+      - '.github/workflows/website-checks.yml'
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'ferrous-support.js'
+      - 'support.md'
+      - 'README.md'
+      - 'api/**'
+      - 'lib/**'
+      - 'docs/media/**'
+      - 'tests/*.test.cjs'
+      - '.github/workflows/website-checks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check ferrous-support.js
+      - run: node --test tests/*.test.cjs

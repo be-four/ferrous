@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Ferrous help guide
+    url: https://github.com/be-four/ferrous/blob/main/support.md
+    about: Find help with setup, playback, downloads and the assistant.
+  - name: Private vulnerability reporting
+    url: https://github.com/be-four/ferrous/blob/main/SECURITY.md
+    about: Follow the private reporting process for potential security issues.

@@ -1,0 +1,28 @@
+name: Bug report
+description: Report reproducible problems with Ferrous Android or the website.
+body:
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened?
+      description: Describe the observed and expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Ferrous version and environment
+      description: Include the app version and Android model or the browser and operating system.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Screenshots or logs
+      description: Remove private data, credentials and signed media URLs before uploading.

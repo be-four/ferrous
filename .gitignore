@@ -8,3 +8,11 @@ local.properties
 __pycache__/
 *.pyc
 .idea/
+.local-sign/
+*.p12
+*.pfx
+*.apk
+*.aab
+.vercel/
+node_modules/
+.pytest_cache/

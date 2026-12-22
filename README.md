@@ -131,3 +131,7 @@ Include your Android version, app version, source type and the steps that reprod
 
 **Ferrous** · Sujal Wagholikar, Vivaan S and Prasad Panday  
 [Visit the website ↗](https://ferrous-music.vercel.app/) · [Download for Android](https://ferrous-music.vercel.app/#download) · [Releases](https://github.com/be-four/ferrous/releases)
+
+### Project policies
+
+[License](LICENSE) · [Third-party notices](NOTICE.md) · [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [Credits](AUTHORS.md)
