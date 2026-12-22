@@ -32,7 +32,7 @@ button:active:not(:disabled){transform:scale(.96)}
 button:disabled{cursor:default}
 svg{width:20px;height:20px;flex:none}
 b{display:grid;place-items:center;background:var(--tone);width:36px;height:36px;border-radius:50%}
-b svg{width:24px;height:20px}
+b svg{width:24px;height:20px;color:#242629}
 #open{background:var(--dark);color:white;border-radius:32px;gap:9px;padding:6px 16px 6px 6px;font-size:14px;font-weight:550;box-shadow:0 4px 18px #15112230}
 dialog{position:fixed;inset:auto max(var(--gap),2vw) calc(var(--gap) + var(--keyboard,0px)) auto;width:min(402px,100vw - 2 * var(--gap));height:min(614px,var(--space,100dvh) - 2 * var(--gap));max-width:none;max-height:none;border:1px solid #ffffff95;border-radius:28px;background:#faf9fc;color:inherit;padding:0;margin:0;box-shadow:0 24px 90px #15132340;overflow:hidden}
 dialog[open]{display:flex;flex-direction:column;animation:enter .28s cubic-bezier(.2,.85,.2,1)}
