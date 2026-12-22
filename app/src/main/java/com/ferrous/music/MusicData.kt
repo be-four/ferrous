@@ -128,6 +128,7 @@ internal class LocalMusicRepository(context: Context) : MusicRepository {
 
     fun backup() = JSONObject(call("backup"))
     fun restore(data:JSONObject) { call("restore","data" to data) }
+    fun wrapped(start: Long, end: Long) = JSONObject(call("wrapped", "start" to start, "end" to end))
     fun recap() = JSONObject(call("recap"))
     override fun library(): LocalLibrary {
         val state = JSONObject(call("library"))

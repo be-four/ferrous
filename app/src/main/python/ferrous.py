@@ -48,6 +48,8 @@ def _call(path, operation, arguments):
         result = listening.collection(path)
     elif operation == "restore":
         result = listening.import_collection(path, p["data"])
+    elif operation == "wrapped":
+        result = listening.wrapped(path, int(p["start"]), int(p["end"]))
     elif operation == "recap":
         result = listening.recap(path)
     elif operation == "library":

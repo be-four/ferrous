@@ -1067,6 +1067,7 @@ class MainActivity : Activity() {
             ellipsize = TextUtils.TruncateAt.END
         }.also { body.addView(it) }
         cloudNotice(body)
+        option(body, "Today’s Wrapped", "Open recap · Today, last week or last month") { wrapped() }
         if (!preferences.enabled("private_session") && PlaybackView.track == null && PlaybackView.pending == null) SessionStore.read(this)?.let { snap ->
             option(body,"Continue listening",snap.track.title + " · " + (snap.position / 60000) + "m " + (snap.position / 1000 % 60) + "s","play") { command("resume-session") }
         }
@@ -1596,6 +1597,7 @@ class MainActivity : Activity() {
 
     private fun library(body: LinearLayout) {
         heading(body, "Your library")
+        option(body, "Wrapped", "Explore your listening by date") { wrapped() }
         val count = savedDownloads?.size
         val waiting = Downloads.pending().size
         val detail = when (count) {
@@ -3118,6 +3120,43 @@ class MainActivity : Activity() {
         if (ai.hasKey) option(body, "Remove API key", provider.name) {
             confirm("Remove saved key?", "AI ranking will turn off.") { ai.forget(); aiChanged() }
         }
+    }
+
+    private fun wrapped() {
+        val (picker, choices) = dialog("Wrapped")
+        val now = java.time.ZonedDateTime.now()
+        val today = now.toLocalDate()
+        val monday = today.minusDays(today.dayOfWeek.value.toLong() - 1)
+        val month = today.withDayOfMonth(1)
+        fun period(label: String, start: java.time.LocalDate, end: java.time.LocalDate) {
+            val dates = if (start == end.minusDays(1)) start.toString() else "$start – ${end.minusDays(1)}"
+            option(choices, label, dates) {
+                picker.dismiss()
+                Work.run({ repository.wrapped(start.atStartOfDay(now.zone).toEpochSecond(),
+                    end.atStartOfDay(now.zone).toEpochSecond()) }) { result ->
+                    if (isDestroyed || isFinishing) return@run
+                    val data = result.getOrNull() ?: return@run showMessage("Listening history unavailable")
+                    val (sheet, box) = dialog(label)
+                    val plays = data.optInt("plays")
+                    box.addView(design.text(dates, 14, palette.muted))
+                    box.addView(design.text("${data.optLong("minutes")} min · $plays listening events", 18, weight = true))
+                    val artists = data.getJSONArray("artists")
+                    if (plays == 0) box.addView(design.text("No saved plays for these dates.", 15))
+                    else box.addView(design.text(List(artists.length()) { artists.getString(it) }.joinToString(" · "), 15, palette.accent))
+                    val tracks = Track.list(data.optJSONArray("top"))
+                    if (tracks.isNotEmpty()) option(box, "Most played", tracks.first().title) {
+                        sheet.dismiss()
+                        showDetail(Detail(label, tracks.first().art, tracks))
+                    }
+                    box.addView(design.text("Based on up to 3,000 recent events on this device.", 12, palette.muted))
+                    sheet.show()
+                }
+            }
+        }
+        period("Today’s Wrapped", today, today.plusDays(1))
+        period("Last week’s Wrapped", monday.minusWeeks(1), monday)
+        period("Last month’s Wrapped", month.minusMonths(1), month)
+        picker.show()
     }
 
     private fun listeningRecap() {

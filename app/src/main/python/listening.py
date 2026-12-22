@@ -576,3 +576,21 @@ def recap(path):
                 artists=[a for a,n in artists.most_common(5)], plays=len(audible),
                 top=[tracks[k] for k,n in counts.most_common(40)],
                 revisit=[tracks[v["track_id"]] for v in votes if v["value"]==1 and v["track_id"] in tracks and v["track_id"] not in recent][:40])
+
+
+def wrapped(path, start, end):
+    """Local calendar interval supplied by Android, in epoch seconds."""
+    if not 0 < end - start <= 32 * DAY:
+        raise ValueError("Invalid Wrapped interval")
+    tracks, events, votes = snapshot(path)
+    hidden = {v["track_id"] for v in votes if v["value"] < 0}
+    plays = [e for e in events if start <= e["at"] < end
+             and e["heard_ms"] >= 2000 and e["kind"] != "skip"
+             and e["track_id"] in tracks and e["track_id"] not in hidden]
+    counts = Counter(e["track_id"] for e in plays)
+    artists = Counter((tracks[e["track_id"]].get("artist") or "").split(",")[0].strip()
+                      for e in plays)
+    artists.pop("", None)
+    return dict(minutes=sum(e["heard_ms"] for e in plays) // 60000,
+                plays=len(plays), artists=list(dict(artists.most_common(5))),
+                top=[tracks[k] for k, _ in counts.most_common(40)])
