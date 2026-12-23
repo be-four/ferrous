@@ -4,14 +4,14 @@
 <h2 align="center"><a href="https://ferrous-music.vercel.app/#download">Visit Ferrous &amp; download for Android ↗</a></h2>
 <p align="center">
   <a href="https://pub-b4e24f88af5a4beea6c636971c684724.r2.dev/Ferrous-1.32.7-arm64.apk"><img alt="Download ARM64 APK 1.32.7" src="https://img.shields.io/badge/ARM64_APK-1.32.7-cbb4f6?style=for-the-badge&amp;logo=android&amp;logoColor=3DDC84"></a>
-  <a href="https://github.com/be-four/ferrous/releases/tag/v1.30.0"><img alt="Previous GitHub prerelease" src="https://img.shields.io/badge/GitHub-Previous_release-ffd1b1?style=for-the-badge&amp;logo=github"></a>
+  <a href="https://github.com/be-four/ferrous/releases/tag/v1.32.7"><img alt="Ferrous 1.32.7 GitHub release" src="https://img.shields.io/badge/GitHub-1.32.7-ffd1b1?style=for-the-badge&amp;logo=github"></a>
   <a href="https://github.com/be-four/ferrous/actions/workflows/build-apk.yml"><img alt="Android build status" src="https://github.com/be-four/ferrous/actions/workflows/build-apk.yml/badge.svg?branch=main"></a>
 </p>
 <p align="center"><a href="https://ferrous-music.vercel.app/#listen">Try the web player</a> · <a href="#tour">Screens</a> · <a href="#playback">Playback</a> · <a href="#build">Build</a> · <a href="support.md">Help</a> · <a href="https://github.com/be-four/ferrous/issues">Issues</a></p>
 
 **Ferrous is an independent Android music player.** Start a mix around a favourite artist, follow the lyrics as a song plays, or take a collection offline. Your library brings downloaded tracks, on-device audio, playlists and listening history together.
 
-> **Which version should I use?** The website serves the developer-supplied **1.32.7 ARM64 APK** (Member Passes and playback restoration release). It is a separately signed build; Android may require a fresh install if you have an earlier differently signed app. The screenshots below show 1.30.0. The source on `main` builds from **1.25.0** with subsequent changes, including local Wrapped. The 1.30.0 tag records distribution of a prebuilt APK. Building that tag will produce a different app.
+> **Which version should I use?** The website serves the developer-supplied **1.32.7 ARM64 APK** (Member Passes and playback restoration release). It is a separately signed build; Android may require a fresh install if you have an earlier differently signed app. The screenshots below show 1.30.0. The source on `main` builds from **1.25.0** with subsequent changes, including local Wrapped. The 1.30.0 tag records distribution of a prebuilt APK. Building that tag will produce a different app. The [1.32.7 restoration source and reconstruction scripts](release-source/1.32.7/BUILD.md) are published separately from the historical Gradle tree.
 
 ## Tour
 
