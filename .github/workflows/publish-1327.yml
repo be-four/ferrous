@@ -1,0 +1,42 @@
+name: Publish existing verified Ferrous 1.32.7 APK
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-1327.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: publish-ferrous-1327
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify and publish the already-built signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_COMMIT: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cd dist
+          curl --fail --location --retry 2 --max-time 180 'https://pub-b4e24f88af5a4beea6c636971c684724.r2.dev/Ferrous-1.32.7-arm64.apk' --output Ferrous-1.32.7-arm64.apk
+          test "$(stat -c '%s' Ferrous-1.32.7-arm64.apk)" = 67905903
+          printf '%s  %s\n' 'd27b1371918b827a9f6d2aad8ade94742796297138fb89a6c8a946131e85027d' 'Ferrous-1.32.7-arm64.apk' > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          git archive --format=zip --output="$PWD/Ferrous-1.32.7-Original-Engine-Patch.zip" HEAD release-source/1.32.7
+          if gh release view v1.32.7 >/dev/null 2>&1; then
+            echo 'Existing release found; no assets will be overwritten.'
+          else
+            gh release create v1.32.7 Ferrous-1.32.7-arm64.apk SHA256SUMS.txt Ferrous-1.32.7-Original-Engine-Patch.zip --target "$RELEASE_COMMIT" --title 'Ferrous 1.32.7 — Original Streaming Engine' --notes 'Restores the original 1.30.1 streaming behavior and Python payload while retaining the current frontend, membership, profiles, and Trending artwork. ARM64, versionCode 64, same signing certificate as 1.32.6. See release-source/1.32.7 for the exact restoration patch and scripts; the Gradle tree is historical. APK checksum verified; device runtime and playback remain unverified. No APK is compiled by this publication job.'
+          fi
+          mkdir -p verify
+          gh release download v1.32.7 --dir verify --pattern 'Ferrous-1.32.7-arm64.apk' --pattern 'SHA256SUMS.txt' --pattern 'Ferrous-1.32.7-Original-Engine-Patch.zip'
+          (cd verify && sha256sum -c ../SHA256SUMS.txt && cmp SHA256SUMS.txt ../SHA256SUMS.txt && cmp Ferrous-1.32.7-Original-Engine-Patch.zip ../Ferrous-1.32.7-Original-Engine-Patch.zip)
+          gh release view v1.32.7 --json url,assets,isDraft,isPrerelease

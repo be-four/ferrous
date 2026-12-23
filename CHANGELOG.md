@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.32.7
+
+- Restored the known original 1.30.1 streaming engine and preparation logic while preserving the newer app frontend and current maintenance controls.
+- Published the developer-provided signed ARM64 APK and exact restoration scripts under `release-source/1.32.7` (historical Gradle source remains separate).
+- APK bytes and SHA-256 verified; on-device startup and playback remain to be tested.
+
 ## Unreleased
 
 - Add repository licensing, contribution and security guidance.

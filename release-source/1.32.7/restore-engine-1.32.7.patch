@@ -1,0 +1,3736 @@
+--- a/latest/smali_classes3/com/ferrous/music/PlaybackService.smali
++++ b/latest/smali_classes3/com/ferrous/music/PlaybackService.smali
+@@ -274,8 +274,6 @@
+ 
+ .field private volatile nativeCatalogStream:Z
+ 
+-.field private nextSelection:Z
+-
+ .field private planVersion:I
+ 
+ .field private playbackSelectedAt:J
+@@ -306,18 +304,6 @@
+     .end annotation
+ .end field
+ 
+-.field private recoveryAnchor:Lcom/ferrous/music/Track;
+-
+-.field private recoveryAsyncStamp:I
+-
+-.field private recoveryCount:I
+-
+-.field private recoveryFailureStamp:I
+-
+-.field private recoveryIntent:Z
+-
+-.field private recoveryRunning:Z
+-
+ .field private repository:Lcom/ferrous/music/LocalMusicRepository;
+ 
+ .field private retries:I
+@@ -351,6 +337,8 @@
+ .field private final sleep:Ljava/lang/Runnable;
+ 
+ .field private startedAt:J
++
++.field private playbackIntent:Z
+ 
+ .field private startupRoute:Ljava/lang/String;
+ 
+@@ -1468,36 +1456,22 @@
+     .locals 12
+     .param p1, "skipped"    # Z
+ 
+-    if-eqz p1, :cond_0
+-
+-    invoke-virtual {p0}, Lcom/ferrous/music/PlaybackService;->resetFailureRecovery()V
+-
+     .line 625
++    iget-object v0, p0, Lcom/ferrous/music/PlaybackService;->active:Lcom/ferrous/music/Track;
++
++    if-nez v0, :cond_0
++
++    sget-object v0, Lcom/ferrous/music/PlaybackView;->INSTANCE:Lcom/ferrous/music/PlaybackView;
++
++    invoke-virtual {v0}, Lcom/ferrous/music/PlaybackView;->getPending()Lcom/ferrous/music/Track;
++
++    move-result-object v0
++
+     :cond_0
+-    iget-object v0, p0, Lcom/ferrous/music/PlaybackService;->active:Lcom/ferrous/music/Track;
+-
+-    if-nez v0, :cond_1
+-
+-    sget-object v0, Lcom/ferrous/music/PlaybackView;->INSTANCE:Lcom/ferrous/music/PlaybackView;
+-
+-    invoke-virtual {v0}, Lcom/ferrous/music/PlaybackView;->getPending()Lcom/ferrous/music/Track;
+-
+-    move-result-object v0
+-
+-    :cond_1
+     move-object v9, v0
+-
+-    if-nez v9, :cond_2
+-
+-    iget-boolean v0, p0, Lcom/ferrous/music/PlaybackService;->recoveryRunning:Z
+-
+-    if-eqz v0, :cond_2
+-
+-    iget-object v9, p0, Lcom/ferrous/music/PlaybackService;->recoveryAnchor:Lcom/ferrous/music/Track;
+ 
+     .line 626
+     .local v9, "anchor":Lcom/ferrous/music/Track;
+-    :cond_2
+     sget-object v0, Lcom/ferrous/music/PlaybackView;->INSTANCE:Lcom/ferrous/music/PlaybackView;
+ 
+     invoke-virtual {v0}, Lcom/ferrous/music/PlaybackView;->getSuggestion()Lcom/ferrous/music/Track;
+@@ -1506,53 +1480,52 @@
+ 
+     .line 627
+     .local v10, "forecast":Lcom/ferrous/music/Track;
+-    if-eqz p1, :cond_3
++    if-eqz p1, :cond_1
+ 
+     const-string v0, "skip"
+ 
+     invoke-direct {p0, v0}, Lcom/ferrous/music/PlaybackService;->finalizeListen(Ljava/lang/String;)V
+ 
+     .line 628
++    :cond_1
++    iget-object v0, p0, Lcom/ferrous/music/PlaybackService;->explicit:Lcom/ferrous/music/PlayQueue;
++
++    iget-object v1, p0, Lcom/ferrous/music/PlaybackService;->mode:Lcom/ferrous/music/PlayMode;
++
++    sget-object v2, Lcom/ferrous/music/PlayMode;->ORDERED:Lcom/ferrous/music/PlayMode;
++
++    const/4 v3, 0x0
++
++    const-string v4, "preferences"
++
++    const/4 v5, 0x1
++
++    const/4 v6, 0x0
++
++    if-eq v1, v2, :cond_3
++
++    iget-object v1, p0, Lcom/ferrous/music/PlaybackService;->preferences:Lcom/ferrous/music/Preferences;
++
++    if-nez v1, :cond_2
++
++    invoke-static {v4}, Lkotlin/jvm/internal/Intrinsics;->throwUninitializedPropertyAccessException(Ljava/lang/String;)V
++
++    move-object v1, v6
++
++    :cond_2
++    const-string v2, "shuffle"
++
++    const/4 v7, 0x2
++
++    invoke-static {v1, v2, v3, v7, v6}, Lcom/ferrous/music/Preferences;->enabled$default(Lcom/ferrous/music/Preferences;Ljava/lang/String;ZILjava/lang/Object;)Z
++
++    move-result v1
++
++    if-eqz v1, :cond_3
++
++    move v3, v5
++
+     :cond_3
+-    iget-object v0, p0, Lcom/ferrous/music/PlaybackService;->explicit:Lcom/ferrous/music/PlayQueue;
+-
+-    iget-object v1, p0, Lcom/ferrous/music/PlaybackService;->mode:Lcom/ferrous/music/PlayMode;
+-
+-    sget-object v2, Lcom/ferrous/music/PlayMode;->ORDERED:Lcom/ferrous/music/PlayMode;
+-
+-    const/4 v3, 0x0
+-
+-    const-string v4, "preferences"
+-
+-    const/4 v5, 0x1
+-
+-    const/4 v6, 0x0
+-
+-    if-eq v1, v2, :cond_5
+-
+-    iget-object v1, p0, Lcom/ferrous/music/PlaybackService;->preferences:Lcom/ferrous/music/Preferences;
+-
+-    if-nez v1, :cond_4
+-
+-    invoke-static {v4}, Lkotlin/jvm/internal/Intrinsics;->throwUninitializedPropertyAccessException(Ljava/lang/String;)V
+-
+-    move-object v1, v6
+-
+-    :cond_4
+-    const-string v2, "shuffle"
+-
+-    const/4 v7, 0x2
+-
+-    invoke-static {v1, v2, v3, v7, v6}, Lcom/ferrous/music/Preferences;->enabled$default(Lcom/ferrous/music/Preferences;Ljava/lang/String;ZILjava/lang/Object;)Z
+-
+-    move-result v1
+-
+-    if-eqz v1, :cond_5
+-
+-    move v3, v5
+-
+-    :cond_5
+-    :goto_0
+     invoke-virtual {v0, v3}, Lcom/ferrous/music/PlayQueue;->takeNext(Z)Ljava/lang/Object;
+ 
+     move-result-object v0
+@@ -1561,30 +1534,9 @@
+ 
+     check-cast v1, Lcom/ferrous/music/Track;
+ 
+-    if-eqz v1, :cond_7
+-
+-    iget-boolean v7, p0, Lcom/ferrous/music/PlaybackService;->recoveryRunning:Z
+-
+-    if-eqz v7, :cond_6
+-
+-    iget-object v7, p0, Lcom/ferrous/music/PlaybackService;->failedTracks:Ljava/util/LinkedHashSet;
+-
+-    invoke-virtual {v1}, Lcom/ferrous/music/Track;->getId()Ljava/lang/String;
+-
+-    move-result-object v8
+-
+-    invoke-virtual {v7, v8}, Ljava/util/LinkedHashSet;->contains(Ljava/lang/Object;)Z
+-
+-    move-result v7
+-
+-    if-eqz v7, :cond_6
+-
+-    iget-object v0, p0, Lcom/ferrous/music/PlaybackService;->explicit:Lcom/ferrous/music/PlayQueue;
+-
+-    goto :goto_0
++    if-eqz v1, :cond_4
+ 
+     .local v1, "it":Lcom/ferrous/music/Track;
+-    :cond_6
+     const/4 v11, 0x0
+ 
+     .line 629
+@@ -1603,10 +1555,6 @@
+ 
+     move-object v0, p0
+ 
+-    const/4 v11, 0x1
+-
+-    iput-boolean v11, p0, Lcom/ferrous/music/PlaybackService;->nextSelection:Z
+-
+     invoke-static/range {v0 .. v8}, Lcom/ferrous/music/PlaybackService;->open$default(Lcom/ferrous/music/PlaybackService;Lcom/ferrous/music/Track;ZZJZILjava/lang/Object;)V
+ 
+     .line 630
+@@ -1615,35 +1563,35 @@
+     .line 632
+     .end local v1    # "it":Lcom/ferrous/music/Track;
+     .end local v11    # "$i$a$-let-PlaybackService$advance$1":I
+-    :cond_7
++    :cond_4
+     iget-object v0, p0, Lcom/ferrous/music/PlaybackService;->mode:Lcom/ferrous/music/PlayMode;
+ 
+     sget-object v1, Lcom/ferrous/music/PlayMode;->ORDERED:Lcom/ferrous/music/PlayMode;
+ 
+     const-string v2, "autoplay"
+ 
+-    if-eq v0, v1, :cond_a
+-
+-    if-nez p1, :cond_9
++    if-eq v0, v1, :cond_7
++
++    if-nez p1, :cond_6
+ 
+     iget-object v0, p0, Lcom/ferrous/music/PlaybackService;->preferences:Lcom/ferrous/music/Preferences;
+ 
+-    if-nez v0, :cond_8
++    if-nez v0, :cond_5
+ 
+     invoke-static {v4}, Lkotlin/jvm/internal/Intrinsics;->throwUninitializedPropertyAccessException(Ljava/lang/String;)V
+ 
+     move-object v0, v6
+ 
+-    :cond_8
++    :cond_5
+     invoke-virtual {v0, v2, v5}, Lcom/ferrous/music/Preferences;->enabled(Ljava/lang/String;Z)Z
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_a
++    if-eqz v0, :cond_7
+ 
+     .line 633
+-    :cond_9
+-    if-eqz v10, :cond_a
++    :cond_6
++    if-eqz v10, :cond_7
+ 
+     iget-object v0, p0, Lcom/ferrous/music/PlaybackService;->failedTracks:Ljava/util/LinkedHashSet;
+ 
+@@ -1655,7 +1603,7 @@
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_a
++    if-nez v0, :cond_7
+ 
+     iget-object v0, p0, Lcom/ferrous/music/PlaybackService;->sessionSelected:Ljava/util/LinkedHashSet;
+ 
+@@ -1667,7 +1615,7 @@
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_a
++    if-nez v0, :cond_7
+ 
+     .line 634
+     const/16 v7, 0x1e
+@@ -1686,61 +1634,57 @@
+ 
+     move-object v1, v10
+ 
+-    const/4 v11, 0x1
+-
+-    iput-boolean v11, p0, Lcom/ferrous/music/PlaybackService;->nextSelection:Z
+-
+     invoke-static/range {v0 .. v8}, Lcom/ferrous/music/PlaybackService;->open$default(Lcom/ferrous/music/PlaybackService;Lcom/ferrous/music/Track;ZZJZILjava/lang/Object;)V
+ 
+     .line 635
+     return-void
+ 
+     .line 637
++    :cond_7
++    if-eqz p1, :cond_9
++
++    iget-object v0, p0, Lcom/ferrous/music/PlaybackService;->player:Landroidx/media3/exoplayer/ExoPlayer;
++
++    if-nez v0, :cond_8
++
++    const-string v0, "player"
++
++    invoke-static {v0}, Lkotlin/jvm/internal/Intrinsics;->throwUninitializedPropertyAccessException(Ljava/lang/String;)V
++
++    move-object v0, v6
++
++    :cond_8
++    invoke-interface {v0}, Landroidx/media3/exoplayer/ExoPlayer;->pause()V
++
++    .line 638
++    :cond_9
++    iget-object v0, p0, Lcom/ferrous/music/PlaybackService;->mode:Lcom/ferrous/music/PlayMode;
++
++    sget-object v1, Lcom/ferrous/music/PlayMode;->ORDERED:Lcom/ferrous/music/PlayMode;
++
++    if-eq v0, v1, :cond_e
++
++    if-nez p1, :cond_b
++
++    iget-object v0, p0, Lcom/ferrous/music/PlaybackService;->preferences:Lcom/ferrous/music/Preferences;
++
++    if-nez v0, :cond_a
++
++    invoke-static {v4}, Lkotlin/jvm/internal/Intrinsics;->throwUninitializedPropertyAccessException(Ljava/lang/String;)V
++
++    move-object v0, v6
++
+     :cond_a
+-    if-eqz p1, :cond_c
+-
+-    iget-object v0, p0, Lcom/ferrous/music/PlaybackService;->player:Landroidx/media3/exoplayer/ExoPlayer;
++    invoke-virtual {v0, v2, v5}, Lcom/ferrous/music/Preferences;->enabled(Ljava/lang/String;Z)Z
++
++    move-result v0
+ 
+     if-nez v0, :cond_b
+ 
+-    const-string v0, "player"
+-
+-    invoke-static {v0}, Lkotlin/jvm/internal/Intrinsics;->throwUninitializedPropertyAccessException(Ljava/lang/String;)V
+-
+-    move-object v0, v6
+-
++    goto :goto_0
++
++    .line 647
+     :cond_b
+-    invoke-interface {v0}, Landroidx/media3/exoplayer/ExoPlayer;->pause()V
+-
+-    .line 638
+-    :cond_c
+-    iget-object v0, p0, Lcom/ferrous/music/PlaybackService;->mode:Lcom/ferrous/music/PlayMode;
+-
+-    sget-object v1, Lcom/ferrous/music/PlayMode;->ORDERED:Lcom/ferrous/music/PlayMode;
+-
+-    if-eq v0, v1, :cond_12
+-
+-    if-nez p1, :cond_e
+-
+-    iget-object v0, p0, Lcom/ferrous/music/PlaybackService;->preferences:Lcom/ferrous/music/Preferences;
+-
+-    if-nez v0, :cond_d
+-
+-    invoke-static {v4}, Lkotlin/jvm/internal/Intrinsics;->throwUninitializedPropertyAccessException(Ljava/lang/String;)V
+-
+-    move-object v0, v6
+-
+-    :cond_d
+-    invoke-virtual {v0, v2, v5}, Lcom/ferrous/music/Preferences;->enabled(Ljava/lang/String;Z)Z
+-
+-    move-result v0
+-
+-    if-nez v0, :cond_e
+-
+-    goto :goto_1
+-
+-    .line 647
+-    :cond_e
+     iget v0, p0, Lcom/ferrous/music/PlaybackService;->generation:I
+ 
+     add-int/2addr v0, v5
+@@ -1751,33 +1695,26 @@
+ 
+     .line 648
+     .local v0, "request":I
+-    iget-boolean v1, p0, Lcom/ferrous/music/PlaybackService;->recoveryRunning:Z
+-
+-    if-eqz v1, :cond_f
+-
+-    iput v0, p0, Lcom/ferrous/music/PlaybackService;->recoveryAsyncStamp:I
+-
+-    :cond_f
+     iget-object v1, p0, Lcom/ferrous/music/PlaybackService;->streamJob:Ljava/util/concurrent/Future;
+ 
+-    if-eqz v1, :cond_10
++    if-eqz v1, :cond_c
+ 
+     invoke-interface {v1, v5}, Ljava/util/concurrent/Future;->cancel(Z)Z
+ 
+     .line 649
+-    :cond_10
++    :cond_c
+     iput-object v6, p0, Lcom/ferrous/music/PlaybackService;->streamJob:Ljava/util/concurrent/Future;
+ 
+     .line 650
+     iget-object v1, p0, Lcom/ferrous/music/PlaybackService;->searchAnchor:Lcom/ferrous/music/Track;
+ 
+-    if-nez v1, :cond_11
++    if-nez v1, :cond_d
+ 
+     move-object v1, v9
+ 
+     .line 651
+     .local v1, "seed":Lcom/ferrous/music/Track;
+-    :cond_11
++    :cond_d
+     iget-object v2, p0, Lcom/ferrous/music/PlaybackService;->mode:Lcom/ferrous/music/PlayMode;
+ 
+     .line 652
+@@ -1808,8 +1745,8 @@
+     .end local v1    # "seed":Lcom/ferrous/music/Track;
+     .end local v2    # "queueMode":Lcom/ferrous/music/PlayMode;
+     .end local v3    # "excluded":Ljava/util/List;
+-    :cond_12
+-    :goto_1
++    :cond_e
++    :goto_0
+     iget v0, p0, Lcom/ferrous/music/PlaybackService;->generation:I
+ 
+     add-int/2addr v0, v5
+@@ -1819,12 +1756,12 @@
+     .line 640
+     iget-object v0, p0, Lcom/ferrous/music/PlaybackService;->streamJob:Ljava/util/concurrent/Future;
+ 
+-    if-eqz v0, :cond_13
++    if-eqz v0, :cond_f
+ 
+     invoke-interface {v0, v5}, Ljava/util/concurrent/Future;->cancel(Z)Z
+ 
+     .line 641
+-    :cond_13
++    :cond_f
+     iput-object v6, p0, Lcom/ferrous/music/PlaybackService;->streamJob:Ljava/util/concurrent/Future;
+ 
+     .line 642
+@@ -1841,15 +1778,6 @@
+     invoke-direct {p0}, Lcom/ferrous/music/PlaybackService;->publishQueue()V
+ 
+     .line 645
+-    iget-boolean v0, p0, Lcom/ferrous/music/PlaybackService;->recoveryRunning:Z
+-
+-    if-eqz v0, :cond_14
+-
+-    const-string v0, "No next track available. Select another song to continue."
+-
+-    invoke-direct {p0, v0}, Lcom/ferrous/music/PlaybackService;->stopFailureRecovery(Ljava/lang/String;)V
+-
+-    :cond_14
+     return-void
+ .end method
+ 
+@@ -1878,7 +1806,7 @@
+     .line 654
+     iget-boolean v0, p0, Lcom/ferrous/music/PlaybackService;->closed:Z
+ 
+-    if-nez v0, :cond_7
++    if-nez v0, :cond_4
+ 
+     iget v0, p0, Lcom/ferrous/music/PlaybackService;->generation:I
+ 
+@@ -1887,19 +1815,6 @@
+     goto :goto_1
+ 
+     :cond_0
+-    iget v0, p0, Lcom/ferrous/music/PlaybackService;->recoveryAsyncStamp:I
+-
+-    if-ne p1, v0, :cond_1
+-
+-    iget-boolean v0, p0, Lcom/ferrous/music/PlaybackService;->recoveryRunning:Z
+-
+-    if-eqz v0, :cond_7
+-
+-    iget-boolean v0, p0, Lcom/ferrous/music/PlaybackService;->recoveryIntent:Z
+-
+-    if-eqz v0, :cond_7
+-
+-    :cond_1
+     invoke-virtual {p3}, Lkotlin/Result;->unbox-impl()Ljava/lang/Object;
+ 
+     move-result-object v0
+@@ -1911,29 +1826,18 @@
+ 
+     const/4 v2, 0x0
+ 
+-    if-eqz v1, :cond_2
++    if-eqz v1, :cond_1
+ 
+     move-object v0, v2
+ 
+-    :cond_2
++    :cond_1
+     check-cast v0, Lcom/ferrous/music/Track;
+ 
+     .line 656
+     .local v0, "next":Lcom/ferrous/music/Track;
+-    if-nez v0, :cond_5
+-
+-    iget-boolean v1, p0, Lcom/ferrous/music/PlaybackService;->recoveryRunning:Z
+-
+-    if-eqz v1, :cond_3
+-
+-    const-string v1, "No available next track. Search or select another song to continue."
+-
+-    invoke-direct {p0, v1}, Lcom/ferrous/music/PlaybackService;->stopFailureRecovery(Ljava/lang/String;)V
+-
+-    goto :goto_0
++    if-nez v0, :cond_3
+ 
+     .line 657
+-    :cond_3
+     sget-object v1, Lcom/ferrous/music/PlaybackView;->INSTANCE:Lcom/ferrous/music/PlaybackView;
+ 
+     invoke-virtual {v1, v2}, Lcom/ferrous/music/PlaybackView;->setPending(Lcom/ferrous/music/Track;)V
+@@ -1944,7 +1848,7 @@
+     invoke-virtual {v1, v2}, Lcom/ferrous/music/PlaybackView;->setSuggestion(Lcom/ferrous/music/Track;)V
+ 
+     .line 659
+-    if-eqz p2, :cond_4
++    if-eqz p2, :cond_2
+ 
+     sget-object v1, Lcom/ferrous/music/PlaybackView;->INSTANCE:Lcom/ferrous/music/PlaybackView;
+ 
+@@ -1953,7 +1857,7 @@
+     invoke-virtual {v1, v2}, Lcom/ferrous/music/PlaybackView;->setError(Ljava/lang/String;)V
+ 
+     .line 660
+-    :cond_4
++    :cond_2
+     sget-object v1, Lcom/ferrous/music/PlaybackView;->INSTANCE:Lcom/ferrous/music/PlaybackView;
+ 
+     invoke-virtual {v1}, Lcom/ferrous/music/PlaybackView;->update()V
+@@ -1961,30 +1865,7 @@
+     goto :goto_0
+ 
+     .line 661
+-    :cond_5
+-    iget-boolean v1, p0, Lcom/ferrous/music/PlaybackService;->recoveryRunning:Z
+-
+-    if-eqz v1, :cond_6
+-
+-    iget-object v1, p0, Lcom/ferrous/music/PlaybackService;->failedTracks:Ljava/util/LinkedHashSet;
+-
+-    invoke-virtual {v0}, Lcom/ferrous/music/Track;->getId()Ljava/lang/String;
+-
+-    move-result-object v2
+-
+-    invoke-virtual {v1, v2}, Ljava/util/LinkedHashSet;->contains(Ljava/lang/Object;)Z
+-
+-    move-result v1
+-
+-    if-eqz v1, :cond_6
+-
+-    const-string v1, "No new available track. Select another song."
+-
+-    invoke-direct {p0, v1}, Lcom/ferrous/music/PlaybackService;->stopFailureRecovery(Ljava/lang/String;)V
+-
+-    goto :goto_0
+-
+-    :cond_6
++    :cond_3
+     const/16 v10, 0x1e
+ 
+     const/4 v11, 0x0
+@@ -2000,10 +1881,6 @@
+     move-object v3, p0
+ 
+     move-object v4, v0
+-
+-    const/4 v1, 0x1
+-
+-    iput-boolean v1, p0, Lcom/ferrous/music/PlaybackService;->nextSelection:Z
+ 
+     invoke-static/range {v3 .. v11}, Lcom/ferrous/music/PlaybackService;->open$default(Lcom/ferrous/music/PlaybackService;Lcom/ferrous/music/Track;ZZJZILjava/lang/Object;)V
+ 
+@@ -2015,7 +1892,7 @@
+ 
+     .line 654
+     .end local v0    # "next":Lcom/ferrous/music/Track;
+-    :cond_7
++    :cond_4
+     :goto_1
+     sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+ 
+@@ -2405,12 +2282,6 @@
+ .method private final backTrack()V
+     .locals 12
+ 
+-    invoke-virtual {p0}, Lcom/ferrous/music/PlaybackService;->resetFailureRecovery()V
+-
+-    const/4 v0, 0x0
+-
+-    iput-boolean v0, p0, Lcom/ferrous/music/PlaybackService;->nextSelection:Z
+-
+     .line 666
+     iget-object v0, p0, Lcom/ferrous/music/PlaybackService;->active:Lcom/ferrous/music/Track;
+ 
+@@ -3031,36 +2902,7 @@
+ 
+     invoke-virtual {v0, v1}, Ljava/util/LinkedHashSet;->add(Ljava/lang/Object;)Z
+ 
+-    const-string v0, "leave"
+-
+-    invoke-direct {p0, v0}, Lcom/ferrous/music/PlaybackService;->finalizeListen(Ljava/lang/String;)V
+-
+-    const-string v0, ""
+-
+-    iput-object v0, p0, Lcom/ferrous/music/PlaybackService;->eventId:Ljava/lang/String;
+-
+-    iget-boolean v0, p0, Lcom/ferrous/music/PlaybackService;->nextSelection:Z
+-
+-    if-eqz v0, :cond_0
+-
+-    invoke-direct {p0, p1}, Lcom/ferrous/music/PlaybackService;->scheduleFailureRecovery(Lcom/ferrous/music/Track;)V
+-
+-    goto :goto_0
+-
+-    :cond_0
+-    sget-object v0, Lcom/ferrous/music/PlaybackView;->INSTANCE:Lcom/ferrous/music/PlaybackView;
+-
+-    invoke-virtual {v0, p1}, Lcom/ferrous/music/PlaybackView;->setTrack(Lcom/ferrous/music/Track;)V
+-
+-    iget-object v0, p0, Lcom/ferrous/music/PlaybackService;->player:Landroidx/media3/exoplayer/ExoPlayer;
+-
+-    if-eqz v0, :cond_1
+-
+-    invoke-interface {v0}, Landroidx/media3/exoplayer/ExoPlayer;->pause()V
+-
+     .line 529
+-    :cond_1
+-    :goto_0
+     sget-object v0, Lcom/ferrous/music/PlaybackView;->INSTANCE:Lcom/ferrous/music/PlaybackView;
+ 
+     const/4 v1, 0x0
+@@ -4133,7 +3975,7 @@
+     :cond_1
+     const-string v1, "wave_prefetch"
+ 
+-    const-string v3, "aggressive"
++    const-string v3, "auto"
+ 
+     invoke-virtual {v0, v1, v3}, Lcom/ferrous/music/Preferences;->value(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+ 
+@@ -4241,36 +4083,28 @@
+ 
+     move/from16 v11, p3
+ 
+-    iget-boolean v0, v9, Lcom/ferrous/music/PlaybackService;->recoveryRunning:Z
+-
+-    if-eqz v0, :cond_0
+-
+     invoke-static {v9, v10}, Lcom/ferrous/music/CloudStudio;->playAllowed(Ljava/lang/Object;Ljava/lang/Object;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_0
+-
+-    const-string v0, "Playback is unavailable under the current service settings."
+-
+-    invoke-direct {v9, v0}, Lcom/ferrous/music/PlaybackService;->stopFailureRecovery(Ljava/lang/String;)V
+-
+-    return-void
++    if-nez v0, :play_allowed
++
++    return-void
++
++    :play_allowed
++    const/4 v0, 0x1
++
++    iput-boolean v0, v9, Lcom/ferrous/music/PlaybackService;->playbackIntent:Z
++
++    const/4 v0, 0x0
++
++    if-nez p6, :cond_0
++
++    iput v0, v9, Lcom/ferrous/music/PlaybackService;->retries:I
++
++    goto :goto_0
+ 
+     :cond_0
+-    const/4 v0, 0x1
+-
+-    iput-boolean v0, v9, Lcom/ferrous/music/PlaybackService;->recoveryIntent:Z
+-
+-    const/4 v0, 0x0
+-
+-    if-nez p6, :cond_1
+-
+-    iput v0, v9, Lcom/ferrous/music/PlaybackService;->retries:I
+-
+-    goto :goto_0
+-
+-    :cond_1
+     invoke-direct/range {p0 .. p0}, Lcom/ferrous/music/PlaybackService;->settleClock()V
+ 
+     .line 435
+@@ -4281,13 +4115,13 @@
+ 
+     const/4 v3, 0x0
+ 
+-    if-nez v1, :cond_2
++    if-nez v1, :cond_1
+ 
+     invoke-static {v2}, Lkotlin/jvm/internal/Intrinsics;->throwUninitializedPropertyAccessException(Ljava/lang/String;)V
+ 
+     move-object v1, v3
+ 
+-    :cond_2
++    :cond_1
+     invoke-virtual {v1}, Lcom/ferrous/music/WavePrimer;->playingItem()Landroidx/media3/common/MediaItem;
+ 
+     move-result-object v12
+@@ -4296,13 +4130,11 @@
+     .local v12, "previousPrime":Landroidx/media3/common/MediaItem;
+     const-wide/16 v4, 0x0
+ 
+-    const/16 v16, 0x0
+-
+-    if-nez v11, :cond_6
++    if-nez v11, :cond_4
+ 
+     cmp-long v1, p4, v4
+ 
+-    if-nez v1, :cond_6
++    if-nez v1, :cond_4
+ 
+     sget-object v1, Lcom/ferrous/music/Downloads;->INSTANCE:Lcom/ferrous/music/Downloads;
+ 
+@@ -4314,63 +4146,50 @@
+ 
+     move-result-object v1
+ 
+-    if-nez v1, :cond_6
++    if-nez v1, :cond_4
+ 
+     .line 437
+     iget-object v1, v9, Lcom/ferrous/music/PlaybackService;->repository:Lcom/ferrous/music/LocalMusicRepository;
+ 
++    if-nez v1, :cond_2
++
++    const-string v1, "repository"
++
++    invoke-static {v1}, Lkotlin/jvm/internal/Intrinsics;->throwUninitializedPropertyAccessException(Ljava/lang/String;)V
++
++    move-object v1, v3
++
++    :cond_2
++    invoke-virtual {v1, v10}, Lcom/ferrous/music/LocalMusicRepository;->attachedAudio(Lcom/ferrous/music/Track;)Ljava/lang/String;
++
++    move-result-object v1
++
++    check-cast v1, Ljava/lang/CharSequence;
++
++    invoke-static {v1}, Lkotlin/text/StringsKt;->isBlank(Ljava/lang/CharSequence;)Z
++
++    move-result v1
++
++    if-eqz v1, :cond_4
++
++    iget-object v1, v9, Lcom/ferrous/music/PlaybackService;->buffer:Lcom/ferrous/music/WaveBuffer;
++
+     if-nez v1, :cond_3
+ 
+-    const-string v1, "repository"
++    const-string v1, "buffer"
+ 
+     invoke-static {v1}, Lkotlin/jvm/internal/Intrinsics;->throwUninitializedPropertyAccessException(Ljava/lang/String;)V
+ 
+     move-object v1, v3
+ 
+     :cond_3
+-    invoke-virtual {v1, v10}, Lcom/ferrous/music/LocalMusicRepository;->attachedAudio(Lcom/ferrous/music/Track;)Ljava/lang/String;
++    invoke-virtual {v1, v10}, Lcom/ferrous/music/WaveBuffer;->prepared(Lcom/ferrous/music/Track;)Lcom/ferrous/music/PlaybackTarget;
+ 
+     move-result-object v1
+ 
+-    check-cast v1, Ljava/lang/CharSequence;
+-
+-    invoke-static {v1}, Lkotlin/text/StringsKt;->isBlank(Ljava/lang/CharSequence;)Z
+-
+-    move-result v1
+-
+-    if-eqz v1, :cond_6
+-
+-    iget-object v1, v9, Lcom/ferrous/music/PlaybackService;->buffer:Lcom/ferrous/music/WaveBuffer;
+-
+-    if-nez v1, :cond_4
+-
+-    const-string v1, "buffer"
+-
+-    invoke-static {v1}, Lkotlin/jvm/internal/Intrinsics;->throwUninitializedPropertyAccessException(Ljava/lang/String;)V
+-
+-    move-object v1, v3
++    goto :goto_1
+ 
+     :cond_4
+-    move-object v6, v1
+-
+-    invoke-virtual {v1, v10}, Lcom/ferrous/music/WaveBuffer;->prepared(Lcom/ferrous/music/Track;)Lcom/ferrous/music/PlaybackTarget;
+-
+-    move-result-object v1
+-
+-    if-eqz v1, :cond_5
+-
+-    const/16 v16, 0x1
+-
+-    goto :goto_1
+-
+-    :cond_5
+-    invoke-virtual {v6, v10}, Lcom/ferrous/music/WaveBuffer;->cachedTarget(Lcom/ferrous/music/Track;)Lcom/ferrous/music/PlaybackTarget;
+-
+-    move-result-object v1
+-
+-    goto :goto_1
+-
+-    :cond_6
+     move-object v1, v3
+ 
+     .line 436
+@@ -4381,13 +4200,13 @@
+     .local v13, "warm":Lcom/ferrous/music/PlaybackTarget;
+     iget-object v1, v9, Lcom/ferrous/music/PlaybackService;->primer:Lcom/ferrous/music/WavePrimer;
+ 
+-    if-nez v1, :cond_7
++    if-nez v1, :cond_5
+ 
+     invoke-static {v2}, Lkotlin/jvm/internal/Intrinsics;->throwUninitializedPropertyAccessException(Ljava/lang/String;)V
+ 
+     move-object v1, v3
+ 
+-    :cond_7
++    :cond_5
+     invoke-virtual {v1, v10, v13}, Lcom/ferrous/music/WavePrimer;->take(Lcom/ferrous/music/Track;Lcom/ferrous/music/PlaybackTarget;)Lcom/ferrous/music/WavePrimer$Handoff;
+ 
+     move-result-object v14
+@@ -4399,91 +4218,80 @@
+     .line 440
+     const/4 v1, 0x1
+ 
++    if-eqz v14, :cond_6
++
++    invoke-virtual {v14}, Lcom/ferrous/music/WavePrimer$Handoff;->getComplete()Z
++
++    move-result v6
++
++    if-ne v6, v1, :cond_6
++
++    move v6, v1
++
++    goto :goto_2
++
++    :cond_6
++    move v6, v0
++
++    :goto_2
++    if-eqz v6, :cond_7
++
++    const-string v6, "Preloaded source"
++
++    goto :goto_3
++
++    .line 441
++    :cond_7
+     if-eqz v14, :cond_8
+ 
+-    invoke-virtual {v14}, Lcom/ferrous/music/WavePrimer$Handoff;->getComplete()Z
+-
+-    move-result v6
+-
+-    if-ne v6, v1, :cond_8
+-
+-    move v6, v1
+-
+-    goto :goto_2
+-
++    const-string v6, "Prepared source"
++
++    goto :goto_3
++
++    .line 442
+     :cond_8
+-    move v6, v0
+-
+-    :goto_2
+-    if-eqz v6, :cond_9
+-
+-    const-string v6, "Preloaded source"
++    if-eqz v13, :cond_9
++
++    const-string v6, "Cached audio"
+ 
+     goto :goto_3
+ 
+-    .line 441
++    .line 443
+     :cond_9
+-    if-eqz v14, :cond_a
+-
+-    const-string v6, "Prepared source"
+-
+-    goto :goto_3
+-
+-    .line 442
+-    :cond_a
+-    if-eqz v13, :cond_c
+-
+-    if-eqz v16, :cond_b
+-
+-    const-string v6, "Cached audio"
+-
+-    goto :goto_3
+-
+-    :cond_b
+-    const-string v6, "Cached ticket"
+-
+-    goto :goto_3
+-
+-    .line 443
+-    :cond_c
+     const-string v6, "Resolve"
+ 
+     .line 439
+     :goto_3
+     iput-object v6, v9, Lcom/ferrous/music/PlaybackService;->startupRoute:Ljava/lang/String;
+ 
+-    sget-object v7, Lcom/ferrous/music/PlaybackView;->INSTANCE:Lcom/ferrous/music/PlaybackView;
+-
+-    invoke-virtual {v7, v6}, Lcom/ferrous/music/PlaybackView;->setDiagnostics(Ljava/lang/String;)V
+-
+     .line 445
+     iput-object v3, v9, Lcom/ferrous/music/PlaybackService;->forecastHead:Lcom/ferrous/music/Track;
+ 
+     .line 446
+-    if-nez v14, :cond_e
++    if-nez v14, :cond_b
+ 
+     iget-object v6, v9, Lcom/ferrous/music/PlaybackService;->primer:Lcom/ferrous/music/WavePrimer;
+ 
+-    if-nez v6, :cond_d
++    if-nez v6, :cond_a
+ 
+     invoke-static {v2}, Lkotlin/jvm/internal/Intrinsics;->throwUninitializedPropertyAccessException(Ljava/lang/String;)V
+ 
+     move-object v6, v3
+ 
+-    :cond_d
++    :cond_a
+     invoke-virtual {v6}, Lcom/ferrous/music/WavePrimer;->leavePlaying()V
+ 
+     .line 447
+-    :cond_e
++    :cond_b
+     iget-object v6, v9, Lcom/ferrous/music/PlaybackService;->primer:Lcom/ferrous/music/WavePrimer;
+ 
+-    if-nez v6, :cond_f
++    if-nez v6, :cond_c
+ 
+     invoke-static {v2}, Lkotlin/jvm/internal/Intrinsics;->throwUninitializedPropertyAccessException(Ljava/lang/String;)V
+ 
+     move-object v6, v3
+ 
+-    :cond_f
++    :cond_c
+     invoke-virtual {v6}, Lcom/ferrous/music/WavePrimer;->clear()V
+ 
+     .line 448
+@@ -4502,12 +4310,12 @@
+     .local v15, "request":I
+     iget-object v6, v9, Lcom/ferrous/music/PlaybackService;->streamJob:Ljava/util/concurrent/Future;
+ 
+-    if-eqz v6, :cond_10
++    if-eqz v6, :cond_d
+ 
+     invoke-interface {v6, v1}, Ljava/util/concurrent/Future;->cancel(Z)Z
+ 
+     .line 451
+-    :cond_10
++    :cond_d
+     iget-object v1, v9, Lcom/ferrous/music/PlaybackService;->sessionSelected:Ljava/util/LinkedHashSet;
+ 
+     invoke-virtual/range {p1 .. p1}, Lcom/ferrous/music/Track;->getId()Ljava/lang/String;
+@@ -4557,9 +4365,9 @@
+ 
+     .line 461
+     .local v8, "last":Lcom/ferrous/music/Track;
+-    if-eqz p2, :cond_11
+-
+-    if-eqz v8, :cond_11
++    if-eqz p2, :cond_e
++
++    if-eqz v8, :cond_e
+ 
+     invoke-virtual {v8}, Lcom/ferrous/music/Track;->getId()Ljava/lang/String;
+ 
+@@ -4573,14 +4381,14 @@
+ 
+     move-result v1
+ 
+-    if-nez v1, :cond_11
++    if-nez v1, :cond_e
+ 
+     iget-object v1, v9, Lcom/ferrous/music/PlaybackService;->previous:Ljava/util/List;
+ 
+     invoke-interface {v1, v8}, Ljava/util/List;->add(Ljava/lang/Object;)Z
+ 
+     .line 462
+-    :cond_11
++    :cond_e
+     :goto_4
+     iget-object v1, v9, Lcom/ferrous/music/PlaybackService;->previous:Ljava/util/List;
+ 
+@@ -4590,7 +4398,7 @@
+ 
+     const/16 v6, 0x64
+ 
+-    if-le v1, v6, :cond_12
++    if-le v1, v6, :cond_f
+ 
+     iget-object v1, v9, Lcom/ferrous/music/PlaybackService;->previous:Ljava/util/List;
+ 
+@@ -4599,25 +4407,25 @@
+     goto :goto_4
+ 
+     .line 463
+-    :cond_12
++    :cond_f
+     iput-object v3, v9, Lcom/ferrous/music/PlaybackService;->active:Lcom/ferrous/music/Track;
+ 
+     .line 464
+     iput-wide v4, v9, Lcom/ferrous/music/PlaybackService;->startedAt:J
+ 
+     .line 465
+-    if-nez p6, :cond_13
++    if-nez p6, :cond_10
+ 
+     iput-wide v4, v9, Lcom/ferrous/music/PlaybackService;->heard:J
+ 
+     .line 466
+-    :cond_13
+-    if-nez v13, :cond_16
++    :cond_10
++    if-nez v13, :cond_13
+ 
+     .line 467
+     iget-object v0, v9, Lcom/ferrous/music/PlaybackService;->player:Landroidx/media3/exoplayer/ExoPlayer;
+ 
+-    if-nez v0, :cond_14
++    if-nez v0, :cond_11
+ 
+     const-string v0, "player"
+ 
+@@ -4625,7 +4433,7 @@
+ 
+     move-object v0, v3
+ 
+-    :cond_14
++    :cond_11
+     invoke-interface {v0}, Landroidx/media3/exoplayer/ExoPlayer;->clearMediaItems()V
+ 
+     const/4 v1, 0x1
+@@ -4635,17 +4443,17 @@
+     .line 468
+     iget-object v0, v9, Lcom/ferrous/music/PlaybackService;->primer:Lcom/ferrous/music/WavePrimer;
+ 
+-    if-nez v0, :cond_15
++    if-nez v0, :cond_12
+ 
+     invoke-static {v2}, Lkotlin/jvm/internal/Intrinsics;->throwUninitializedPropertyAccessException(Ljava/lang/String;)V
+ 
+     move-object v0, v3
+ 
+-    :cond_15
++    :cond_12
+     invoke-virtual {v0, v12}, Lcom/ferrous/music/WavePrimer;->releasePrevious(Landroidx/media3/common/MediaItem;)V
+ 
+     .line 470
+-    :cond_16
++    :cond_13
+     sget-object v0, Lcom/ferrous/music/PlaybackView;->INSTANCE:Lcom/ferrous/music/PlaybackView;
+ 
+     invoke-virtual {v0, v3}, Lcom/ferrous/music/PlaybackView;->setTrack(Lcom/ferrous/music/Track;)V
+@@ -4680,7 +4488,7 @@
+     iput-object v0, v9, Lcom/ferrous/music/PlaybackService;->forecasts:Ljava/util/List;
+ 
+     .line 515
+-    if-eqz v13, :cond_17
++    if-eqz v13, :cond_14
+ 
+     .line 516
+     sget-object v0, Lkotlin/Result;->Companion:Lkotlin/Result$Companion;
+@@ -4719,7 +4527,7 @@
+     .line 519
+     .end local v17    # "last":Lcom/ferrous/music/Track;
+     .restart local v8    # "last":Lcom/ferrous/music/Track;
+-    :cond_17
++    :cond_14
+     move-object/from16 v17, v8
+ 
+     .end local v8    # "last":Lcom/ferrous/music/Track;
+@@ -4860,7 +4668,7 @@
+ 
+     iget-boolean v0, v9, Lcom/ferrous/music/PlaybackService;->closed:Z
+ 
+-    if-nez v0, :cond_10
++    if-nez v0, :cond_e
+ 
+     iget v0, v9, Lcom/ferrous/music/PlaybackService;->generation:I
+ 
+@@ -4881,7 +4689,7 @@
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_9
++    if-eqz v0, :cond_8
+ 
+     move-object/from16 v13, p8
+ 
+@@ -4900,20 +4708,7 @@
+     .local v15, "resolved":Lcom/ferrous/music/Track;
+     iput-object v15, v9, Lcom/ferrous/music/PlaybackService;->active:Lcom/ferrous/music/Track;
+ 
+-    iget-boolean v0, v9, Lcom/ferrous/music/PlaybackService;->nextSelection:Z
+-
+-    if-nez v0, :cond_1
+-
+-    iget-object v0, v9, Lcom/ferrous/music/PlaybackService;->failedTracks:Ljava/util/LinkedHashSet;
+-
+-    invoke-virtual {v15}, Lcom/ferrous/music/Track;->getId()Ljava/lang/String;
+-
+-    move-result-object v1
+-
+-    invoke-virtual {v0, v1}, Ljava/util/LinkedHashSet;->remove(Ljava/lang/Object;)Z
+-
+     .line 482
+-    :cond_1
+     invoke-virtual {v15}, Lcom/ferrous/music/Track;->getDuration()J
+ 
+     move-result-wide v0
+@@ -4956,7 +4751,7 @@
+ 
+     check-cast v2, Lcom/ferrous/music/MediaSourceOption;
+ 
+-    if-eqz p4, :cond_2
++    if-eqz p4, :cond_1
+ 
+     invoke-virtual/range {p4 .. p4}, Lcom/ferrous/music/WavePrimer$Handoff;->getSource()Landroidx/media3/exoplayer/source/MediaSource;
+ 
+@@ -4966,7 +4761,7 @@
+ 
+     goto :goto_0
+ 
+-    :cond_2
++    :cond_1
+     move-object v6, v12
+ 
+     :goto_0
+@@ -4985,11 +4780,11 @@
+     invoke-static/range {v0 .. v8}, Lcom/ferrous/music/PlaybackService;->prepareSource$default(Lcom/ferrous/music/PlaybackService;Lcom/ferrous/music/Track;Lcom/ferrous/music/MediaSourceOption;JZLandroidx/media3/exoplayer/source/MediaSource;ILjava/lang/Object;)V
+ 
+     .line 487
+-    if-eqz p5, :cond_4
++    if-eqz p5, :cond_3
+ 
+     iget-object v0, v9, Lcom/ferrous/music/PlaybackService;->primer:Lcom/ferrous/music/WavePrimer;
+ 
+-    if-nez v0, :cond_3
++    if-nez v0, :cond_2
+ 
+     const-string v0, "primer"
+ 
+@@ -4997,14 +4792,14 @@
+ 
+     move-object v0, v12
+ 
++    :cond_2
++    move-object/from16 v1, p6
++
++    invoke-virtual {v0, v1}, Lcom/ferrous/music/WavePrimer;->releasePrevious(Landroidx/media3/common/MediaItem;)V
++
++    goto :goto_1
++
+     :cond_3
+-    move-object/from16 v1, p6
+-
+-    invoke-virtual {v0, v1}, Lcom/ferrous/music/WavePrimer;->releasePrevious(Landroidx/media3/common/MediaItem;)V
+-
+-    goto :goto_1
+-
+-    :cond_4
+     move-object/from16 v1, p6
+ 
+     .line 488
+@@ -5019,7 +4814,7 @@
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_5
++    if-nez v0, :cond_4
+ 
+     invoke-virtual {v15}, Lcom/ferrous/music/Track;->getProvider()Ljava/lang/String;
+ 
+@@ -5031,24 +4826,24 @@
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_6
++    if-eqz v0, :cond_5
+ 
+     .line 489
++    :cond_4
++    sget-object v0, Lcom/ferrous/music/Work;->INSTANCE:Lcom/ferrous/music/Work;
++
++    new-instance v2, Lcom/ferrous/music/PlaybackService$$ExternalSyntheticLambda12;
++
++    invoke-direct {v2, v9, v15}, Lcom/ferrous/music/PlaybackService$$ExternalSyntheticLambda12;-><init>(Lcom/ferrous/music/PlaybackService;Lcom/ferrous/music/Track;)V
++
++    new-instance v3, Lcom/ferrous/music/PlaybackService$$ExternalSyntheticLambda13;
++
++    invoke-direct {v3, v9, v10}, Lcom/ferrous/music/PlaybackService$$ExternalSyntheticLambda13;-><init>(Lcom/ferrous/music/PlaybackService;I)V
++
++    invoke-virtual {v0, v2, v3}, Lcom/ferrous/music/Work;->run(Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
++
++    .line 496
+     :cond_5
+-    sget-object v0, Lcom/ferrous/music/Work;->INSTANCE:Lcom/ferrous/music/Work;
+-
+-    new-instance v2, Lcom/ferrous/music/PlaybackService$$ExternalSyntheticLambda12;
+-
+-    invoke-direct {v2, v9, v15}, Lcom/ferrous/music/PlaybackService$$ExternalSyntheticLambda12;-><init>(Lcom/ferrous/music/PlaybackService;Lcom/ferrous/music/Track;)V
+-
+-    new-instance v3, Lcom/ferrous/music/PlaybackService$$ExternalSyntheticLambda13;
+-
+-    invoke-direct {v3, v9, v10}, Lcom/ferrous/music/PlaybackService$$ExternalSyntheticLambda13;-><init>(Lcom/ferrous/music/PlaybackService;I)V
+-
+-    invoke-virtual {v0, v2, v3}, Lcom/ferrous/music/Work;->run(Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
+-
+-    .line 496
+-    :cond_6
+     invoke-direct/range {p0 .. p0}, Lcom/ferrous/music/PlaybackService;->updateSuggestion()V
+ 
+     .line 497
+@@ -5056,26 +4851,26 @@
+ 
+     sget-object v2, Lcom/ferrous/music/PlayMode;->SEARCH:Lcom/ferrous/music/PlayMode;
+ 
+-    if-ne v0, v2, :cond_8
++    if-ne v0, v2, :cond_7
+ 
+     iget-object v0, v9, Lcom/ferrous/music/PlaybackService;->searchAnchor:Lcom/ferrous/music/Track;
+ 
++    if-eqz v0, :cond_6
++
++    invoke-virtual {v0}, Lcom/ferrous/music/Track;->getId()Ljava/lang/String;
++
++    move-result-object v12
++
++    :cond_6
++    invoke-virtual {v15}, Lcom/ferrous/music/Track;->getId()Ljava/lang/String;
++
++    move-result-object v0
++
++    invoke-static {v12, v0}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
++
++    move-result v0
++
+     if-eqz v0, :cond_7
+-
+-    invoke-virtual {v0}, Lcom/ferrous/music/Track;->getId()Ljava/lang/String;
+-
+-    move-result-object v12
+-
+-    :cond_7
+-    invoke-virtual {v15}, Lcom/ferrous/music/Track;->getId()Ljava/lang/String;
+-
+-    move-result-object v0
+-
+-    invoke-static {v12, v0}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
+-
+-    move-result v0
+-
+-    if-eqz v0, :cond_8
+ 
+     .line 498
+     iput-object v15, v9, Lcom/ferrous/music/PlaybackService;->searchAnchor:Lcom/ferrous/music/Track;
+@@ -5094,14 +4889,14 @@
+     invoke-virtual {v0, v2, v3}, Lcom/ferrous/music/Work;->run(Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;)V
+ 
+     .line 503
+-    :cond_8
++    :cond_7
+     goto :goto_2
+ 
+     .line 479
+     .end local v13    # "target":Lcom/ferrous/music/PlaybackTarget;
+     .end local v14    # "$i$a$-onSuccess-PlaybackService$open$finish$1":I
+     .end local v15    # "resolved":Lcom/ferrous/music/Track;
+-    :cond_9
++    :cond_8
+     move-object/from16 v1, p6
+ 
+     :goto_2
+@@ -5112,26 +4907,9 @@
+ 
+     move-result-object v0
+ 
+-    if-eqz v0, :cond_f
+-
+-    move-object v1, v9
+-
+-    move-object v2, v11
+-
+-    move-object v3, v0
+-
+-    move-wide/from16 v4, p2
+-
+-    invoke-direct/range {v1 .. v5}, Lcom/ferrous/music/PlaybackService;->scheduleManualResolveRetry(Lcom/ferrous/music/Track;Ljava/lang/Throwable;J)Z
+-
+-    move-result v12
+-
+-    if-eqz v12, :cond_a
+-
+-    return-void
++    if-eqz v0, :cond_d
+ 
+     .local v0, "it":Ljava/lang/Throwable;
+-    :cond_a
+     const/4 v2, 0x0
+ 
+     .line 504
+@@ -5236,13 +5014,13 @@
+ 
+     move-result-object v12
+ 
+-    :cond_b
++    :cond_9
+     :goto_3
+     invoke-interface {v12}, Ljava/util/Iterator;->hasNext()Z
+ 
+     move-result v13
+ 
+-    if-eqz v13, :cond_c
++    if-eqz v13, :cond_a
+ 
+     invoke-interface {v12}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+ 
+@@ -5251,7 +5029,7 @@
+     .local v13, "element$iv$iv":Ljava/lang/Object;
+     instance-of v14, v13, Lcom/ferrous/music/StreamUnavailable;
+ 
+-    if-eqz v14, :cond_b
++    if-eqz v14, :cond_9
+ 
+     invoke-interface {v6, v13}, Ljava/util/Collection;->add(Ljava/lang/Object;)Z
+ 
+@@ -5259,7 +5037,7 @@
+ 
+     .line 848
+     .end local v13    # "element$iv$iv":Ljava/lang/Object;
+-    :cond_c
++    :cond_a
+     nop
+ 
+     .end local v6    # "destination$iv$iv":Ljava/util/Collection;
+@@ -5279,16 +5057,16 @@
+ 
+     check-cast v4, Lcom/ferrous/music/StreamUnavailable;
+ 
+-    if-eqz v4, :cond_d
++    if-eqz v4, :cond_b
+ 
+     invoke-virtual {v4}, Lcom/ferrous/music/StreamUnavailable;->getMessage()Ljava/lang/String;
+ 
+     move-result-object v4
+ 
+-    if-nez v4, :cond_e
++    if-nez v4, :cond_c
+ 
+     .line 509
+-    :cond_d
++    :cond_b
+     invoke-static {v3}, Lkotlin/collections/CollectionsKt;->last(Ljava/util/List;)Ljava/lang/Object;
+ 
+     move-result-object v4
+@@ -5326,7 +5104,7 @@
+     move-result-object v4
+ 
+     .line 508
+-    :cond_e
++    :cond_c
+     nop
+ 
+     .line 510
+@@ -5347,7 +5125,7 @@
+     nop
+ 
+     .line 513
+-    :cond_f
++    :cond_d
+     sget-object v0, Lcom/ferrous/music/PlaybackView;->INSTANCE:Lcom/ferrous/music/PlaybackView;
+ 
+     invoke-virtual {v0}, Lcom/ferrous/music/PlaybackView;->update()V
+@@ -5356,7 +5134,7 @@
+     return-void
+ 
+     .line 477
+-    :cond_10
++    :cond_e
+     move-object/from16 v1, p6
+ 
+     :goto_4
+@@ -5605,7 +5383,7 @@
+     move-object v1, v0
+ 
+     :cond_2
+-    iget-boolean v3, p0, Lcom/ferrous/music/PlaybackService;->recoveryIntent:Z
++    iget-boolean v3, p0, Lcom/ferrous/music/PlaybackService;->playbackIntent:Z
+ 
+     and-int/2addr p5, v3
+ 
+@@ -5965,199 +5743,11 @@
+     return-void
+ .end method
+ 
+-.method private final scheduleFailureRecovery(Lcom/ferrous/music/Track;)V
+-    .locals 6
+-
+-    iget-boolean v0, p0, Lcom/ferrous/music/PlaybackService;->closed:Z
+-
+-    if-nez v0, :cond_2
+-
+-    iget-boolean v0, p0, Lcom/ferrous/music/PlaybackService;->recoveryIntent:Z
+-
+-    if-eqz v0, :cond_2
+-
+-    iget v0, p0, Lcom/ferrous/music/PlaybackService;->generation:I
+-
+-    iget v1, p0, Lcom/ferrous/music/PlaybackService;->recoveryFailureStamp:I
+-
+-    if-eq v0, v1, :cond_2
+-
+-    iget-object v1, p0, Lcom/ferrous/music/PlaybackService;->player:Landroidx/media3/exoplayer/ExoPlayer;
+-
+-    if-eqz v1, :cond_2
+-
+-    invoke-interface {v1}, Landroidx/media3/exoplayer/ExoPlayer;->getPlayWhenReady()Z
+-
+-    move-result v2
+-
+-    if-eqz v2, :cond_2
+-
+-    iget-object v2, p0, Lcom/ferrous/music/PlaybackService;->active:Lcom/ferrous/music/Track;
+-
+-    if-nez v2, :cond_0
+-
+-    sget-object v2, Lcom/ferrous/music/PlaybackView;->INSTANCE:Lcom/ferrous/music/PlaybackView;
+-
+-    invoke-virtual {v2}, Lcom/ferrous/music/PlaybackView;->getPending()Lcom/ferrous/music/Track;
+-
+-    move-result-object v2
+-
+-    :cond_0
+-    if-eqz v2, :cond_2
+-
+-    invoke-virtual {v2}, Lcom/ferrous/music/Track;->getId()Ljava/lang/String;
+-
+-    move-result-object v2
+-
+-    invoke-virtual {p1}, Lcom/ferrous/music/Track;->getId()Ljava/lang/String;
+-
+-    move-result-object v3
+-
+-    invoke-static {v2, v3}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
+-
+-    move-result v2
+-
+-    if-eqz v2, :cond_2
+-
+-    iput v0, p0, Lcom/ferrous/music/PlaybackService;->recoveryFailureStamp:I
+-
+-    iget-wide v2, p0, Lcom/ferrous/music/PlaybackService;->heard:J
+-
+-    const-wide/16 v4, 0x1388
+-
+-    cmp-long v2, v2, v4
+-
+-    if-ltz v2, :cond_1
+-
+-    const/4 v2, 0x0
+-
+-    iput v2, p0, Lcom/ferrous/music/PlaybackService;->recoveryCount:I
+-
+-    :cond_1
+-    iget v2, p0, Lcom/ferrous/music/PlaybackService;->recoveryCount:I
+-
+-    add-int/lit8 v2, v2, 0x1
+-
+-    iput v2, p0, Lcom/ferrous/music/PlaybackService;->recoveryCount:I
+-
+-    const/4 v2, 0x1
+-
+-    iput-boolean v2, p0, Lcom/ferrous/music/PlaybackService;->recoveryRunning:Z
+-
+-    iput-object p1, p0, Lcom/ferrous/music/PlaybackService;->recoveryAnchor:Lcom/ferrous/music/Track;
+-
+-    new-instance v2, Lcom/ferrous/music/FailureRecoveryTask;
+-
+-    invoke-direct {v2, p0, v0}, Lcom/ferrous/music/FailureRecoveryTask;-><init>(Lcom/ferrous/music/PlaybackService;I)V
+-
+-    iget-object v0, p0, Lcom/ferrous/music/PlaybackService;->timerHandler:Landroid/os/Handler;
+-
+-    const-wide/16 v3, 0x96
+-
+-    invoke-virtual {v0, v2, v3, v4}, Landroid/os/Handler;->postDelayed(Ljava/lang/Runnable;J)Z
+-
+-    :cond_2
+-    return-void
+-.end method
+-
+-.method private final scheduleManualResolveRetry(Lcom/ferrous/music/Track;Ljava/lang/Throwable;J)Z
+-    .locals 8
+-
+-    const/4 v0, 0x0
+-
+-    iget-boolean v1, p0, Lcom/ferrous/music/PlaybackService;->nextSelection:Z
+-
+-    if-nez v1, :cond_0
+-
+-    iget-boolean v1, p0, Lcom/ferrous/music/PlaybackService;->closed:Z
+-
+-    if-nez v1, :cond_0
+-
+-    iget-boolean v1, p0, Lcom/ferrous/music/PlaybackService;->recoveryIntent:Z
+-
+-    if-eqz v1, :cond_0
+-
+-    iget v1, p0, Lcom/ferrous/music/PlaybackService;->retries:I
+-
+-    const/4 v2, 0x3
+-
+-    if-ge v1, v2, :cond_0
+-
+-    iget-object v2, p0, Lcom/ferrous/music/PlaybackService;->player:Landroidx/media3/exoplayer/ExoPlayer;
+-
+-    if-eqz v2, :cond_0
+-
+-    invoke-interface {v2}, Landroidx/media3/exoplayer/ExoPlayer;->getPlayWhenReady()Z
+-
+-    move-result v2
+-
+-    if-eqz v2, :cond_0
+-
+-    invoke-static {p2}, Lcom/ferrous/music/PlaybackService;->transientResolveFailure(Ljava/lang/Throwable;)Z
+-
+-    move-result v2
+-
+-    if-eqz v2, :cond_0
+-
+-    add-int/lit8 v1, v1, 0x1
+-
+-    iput v1, p0, Lcom/ferrous/music/PlaybackService;->retries:I
+-
+-    iget v2, p0, Lcom/ferrous/music/PlaybackService;->generation:I
+-
+-    new-instance v3, Lcom/ferrous/music/ManualResolveRetryTask;
+-
+-    move-object v2, v3
+-
+-    move-object v3, p0
+-
+-    move-object v4, p1
+-
+-    iget v5, p0, Lcom/ferrous/music/PlaybackService;->generation:I
+-
+-    move-wide v6, p3
+-
+-    invoke-direct/range {v2 .. v7}, Lcom/ferrous/music/ManualResolveRetryTask;-><init>(Lcom/ferrous/music/PlaybackService;Lcom/ferrous/music/Track;IJ)V
+-
+-    move-object v3, v2
+-
+-    mul-int/2addr v1, v1
+-
+-    mul-int/lit16 v1, v1, 0x3e8
+-
+-    int-to-long v4, v1
+-
+-    iget-object v2, p0, Lcom/ferrous/music/PlaybackService;->timerHandler:Landroid/os/Handler;
+-
+-    invoke-virtual {v2, v3, v4, v5}, Landroid/os/Handler;->postDelayed(Ljava/lang/Runnable;J)Z
+-
+-    move-result v0
+-
+-    if-eqz v0, :cond_0
+-
+-    sget-object v2, Lcom/ferrous/music/PlaybackView;->INSTANCE:Lcom/ferrous/music/PlaybackView;
+-
+-    const-string v3, "Retrying your selected track after a temporary connection failure."
+-
+-    invoke-virtual {v2, v3}, Lcom/ferrous/music/PlaybackView;->setDiagnostics(Ljava/lang/String;)V
+-
+-    invoke-virtual {v2}, Lcom/ferrous/music/PlaybackView;->update()V
+-
+-    :cond_0
+-    return v0
+-.end method
+-
+ .method private final select(Lcom/ferrous/music/Track;Z)V
+     .locals 13
+     .param p1, "track"    # Lcom/ferrous/music/Track;
+     .param p2, "remember"    # Z
+ 
+-    invoke-virtual {p0}, Lcom/ferrous/music/PlaybackService;->resetFailureRecovery()V
+-
+-    const/4 v0, 0x0
+-
+-    iput-boolean v0, p0, Lcom/ferrous/music/PlaybackService;->nextSelection:Z
+-
+     .line 408
+     sget-object v0, Lcom/ferrous/music/PlaybackView;->INSTANCE:Lcom/ferrous/music/PlaybackView;
+ 
+@@ -6741,35 +6331,6 @@
+     invoke-static {p0, p1, v3, v1, v0}, Lcom/ferrous/music/PlaybackService;->select$default(Lcom/ferrous/music/PlaybackService;Lcom/ferrous/music/Track;ZILjava/lang/Object;)V
+ 
+     .line 400
+-    return-void
+-.end method
+-
+-.method private final stopFailureRecovery(Ljava/lang/String;)V
+-    .locals 2
+-
+-    const/4 v0, 0x0
+-
+-    iput-boolean v0, p0, Lcom/ferrous/music/PlaybackService;->recoveryRunning:Z
+-
+-    iput-boolean v0, p0, Lcom/ferrous/music/PlaybackService;->recoveryIntent:Z
+-
+-    iput-object v0, p0, Lcom/ferrous/music/PlaybackService;->recoveryAnchor:Lcom/ferrous/music/Track;
+-
+-    iget-object v1, p0, Lcom/ferrous/music/PlaybackService;->player:Landroidx/media3/exoplayer/ExoPlayer;
+-
+-    if-eqz v1, :cond_0
+-
+-    invoke-interface {v1}, Landroidx/media3/exoplayer/ExoPlayer;->pause()V
+-
+-    :cond_0
+-    sget-object v1, Lcom/ferrous/music/PlaybackView;->INSTANCE:Lcom/ferrous/music/PlaybackView;
+-
+-    invoke-virtual {v1, v0}, Lcom/ferrous/music/PlaybackView;->setPending(Lcom/ferrous/music/Track;)V
+-
+-    invoke-virtual {v1, p1}, Lcom/ferrous/music/PlaybackView;->setError(Ljava/lang/String;)V
+-
+-    invoke-virtual {v1}, Lcom/ferrous/music/PlaybackView;->update()V
+-
+     return-void
+ .end method
+ 
+@@ -6979,103 +6540,6 @@
+     return-object v0
+ .end method
+ 
+-.method private static transientResolveFailure(Ljava/lang/Throwable;)Z
+-    .locals 4
+-
+-    const/4 v0, 0x0
+-
+-    const/16 v1, 0x8
+-
+-    :goto_0
+-    if-eqz p0, :cond_4
+-
+-    if-lez v1, :cond_3
+-
+-    add-int/lit8 v1, v1, -0x1
+-
+-    instance-of v2, p0, Lcom/ferrous/music/StreamUnavailable;
+-
+-    if-nez v2, :cond_3
+-
+-    instance-of v2, p0, Ljava/lang/SecurityException;
+-
+-    if-nez v2, :cond_3
+-
+-    instance-of v2, p0, Ljavax/net/ssl/SSLException;
+-
+-    if-nez v2, :cond_3
+-
+-    instance-of v2, p0, Ljava/util/concurrent/CancellationException;
+-
+-    if-nez v2, :cond_3
+-
+-    instance-of v2, p0, Ljava/lang/InterruptedException;
+-
+-    if-nez v2, :cond_3
+-
+-    instance-of v2, p0, Landroidx/media3/datasource/HttpDataSource$InvalidResponseCodeException;
+-
+-    if-eqz v2, :cond_0
+-
+-    move-object v2, p0
+-
+-    check-cast v2, Landroidx/media3/datasource/HttpDataSource$InvalidResponseCodeException;
+-
+-    iget v2, v2, Landroidx/media3/datasource/HttpDataSource$InvalidResponseCodeException;->responseCode:I
+-
+-    const/16 v3, 0x198
+-
+-    if-eq v2, v3, :cond_1
+-
+-    const/16 v3, 0x1f4
+-
+-    if-eq v2, v3, :cond_1
+-
+-    const/16 v3, 0x1f6
+-
+-    if-eq v2, v3, :cond_1
+-
+-    const/16 v3, 0x1f7
+-
+-    if-eq v2, v3, :cond_1
+-
+-    const/16 v3, 0x1f8
+-
+-    if-eq v2, v3, :cond_1
+-
+-    goto :goto_1
+-
+-    :cond_0
+-    instance-of v2, p0, Ljava/net/SocketTimeoutException;
+-
+-    if-nez v2, :cond_1
+-
+-    instance-of v2, p0, Ljava/net/ConnectException;
+-
+-    if-nez v2, :cond_1
+-
+-    instance-of v2, p0, Ljava/net/UnknownHostException;
+-
+-    if-eqz v2, :cond_2
+-
+-    :cond_1
+-    const/4 v0, 0x1
+-
+-    :cond_2
+-    invoke-virtual {p0}, Ljava/lang/Throwable;->getCause()Ljava/lang/Throwable;
+-
+-    move-result-object p0
+-
+-    goto :goto_0
+-
+-    :cond_3
+-    :goto_1
+-    const/4 v0, 0x0
+-
+-    :cond_4
+-    return v0
+-.end method
+-
+ .method private final undoAssistantQueue()Landroidx/media3/session/SessionResult;
+     .locals 6
+ 
+@@ -7905,7 +7369,7 @@
+     :cond_0
+     const-string v4, "wave_prefetch"
+ 
+-    const-string v5, "aggressive"
++    const-string v5, "auto"
+ 
+     invoke-virtual {v1, v4, v5}, Lcom/ferrous/music/Preferences;->value(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+ 
+@@ -8507,6 +7971,12 @@
+     const/4 v3, 0x0
+ 
+     :cond_1e
++    invoke-static {v1, v5}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
++
++    move-result v5
++
++    if-eqz v5, :cond_1f
++
+     if-nez v9, :cond_1f
+ 
+     goto :goto_9
+@@ -8595,26 +8065,6 @@
+ 
+ 
+ # virtual methods
+-.method public final manualReloadSelection(Lcom/ferrous/music/Track;)V
+-    .locals 2
+-
+-    invoke-virtual {p0}, Lcom/ferrous/music/PlaybackService;->resetFailureRecovery()V
+-
+-    const/4 v0, 0x0
+-
+-    iput-boolean v0, p0, Lcom/ferrous/music/PlaybackService;->nextSelection:Z
+-
+-    iget-object v0, p0, Lcom/ferrous/music/PlaybackService;->failedTracks:Ljava/util/LinkedHashSet;
+-
+-    invoke-virtual {p1}, Lcom/ferrous/music/Track;->getId()Ljava/lang/String;
+-
+-    move-result-object v1
+-
+-    invoke-virtual {v0, v1}, Ljava/util/LinkedHashSet;->remove(Ljava/lang/Object;)Z
+-
+-    return-void
+-.end method
+-
+ .method public onCreate()V
+     .locals 9
+ 
+@@ -9210,210 +8660,8 @@
+     return-object v0
+ .end method
+ 
+-.method public final recoveryStarted()V
+-    .locals 1
+-
+-    const/4 v0, 0x0
+-
+-    iput-boolean v0, p0, Lcom/ferrous/music/PlaybackService;->recoveryRunning:Z
+-
+-    iput-object v0, p0, Lcom/ferrous/music/PlaybackService;->recoveryAnchor:Lcom/ferrous/music/Track;
+-
+-    return-void
+-.end method
+-
+-.method public final resetFailureRecovery()V
+-    .locals 1
+-
+-    const/4 v0, 0x0
+-
+-    iput v0, p0, Lcom/ferrous/music/PlaybackService;->recoveryCount:I
+-
+-    iput-boolean v0, p0, Lcom/ferrous/music/PlaybackService;->recoveryRunning:Z
+-
+-    iput-object v0, p0, Lcom/ferrous/music/PlaybackService;->recoveryAnchor:Lcom/ferrous/music/Track;
+-
+-    return-void
+-.end method
+-
+-.method public final runFailureRecovery(I)V
+-    .locals 3
+-
+-    iget-boolean v0, p0, Lcom/ferrous/music/PlaybackService;->nextSelection:Z
+-
+-    if-eqz v0, :cond_1
+-
+-    iget-boolean v0, p0, Lcom/ferrous/music/PlaybackService;->closed:Z
+-
+-    if-nez v0, :cond_1
+-
+-    iget-boolean v0, p0, Lcom/ferrous/music/PlaybackService;->recoveryRunning:Z
+-
+-    if-eqz v0, :cond_1
+-
+-    iget-boolean v0, p0, Lcom/ferrous/music/PlaybackService;->recoveryIntent:Z
+-
+-    if-eqz v0, :cond_1
+-
+-    iget v0, p0, Lcom/ferrous/music/PlaybackService;->generation:I
+-
+-    if-ne p1, v0, :cond_1
+-
+-    iget-object v0, p0, Lcom/ferrous/music/PlaybackService;->player:Landroidx/media3/exoplayer/ExoPlayer;
+-
+-    if-eqz v0, :cond_1
+-
+-    invoke-interface {v0}, Landroidx/media3/exoplayer/ExoPlayer;->getPlayWhenReady()Z
+-
+-    move-result v1
+-
+-    if-eqz v1, :cond_1
+-
+-    iget v1, p0, Lcom/ferrous/music/PlaybackService;->recoveryCount:I
+-
+-    const/4 v2, 0x5
+-
+-    if-lt v1, v2, :cond_0
+-
+-    const-string v1, "Playback stopped after five consecutive failed songs. Select another song to continue."
+-
+-    invoke-direct {p0, v1}, Lcom/ferrous/music/PlaybackService;->stopFailureRecovery(Ljava/lang/String;)V
+-
+-    return-void
+-
+-    :cond_0
+-    sget-object v0, Lcom/ferrous/music/PlaybackView;->INSTANCE:Lcom/ferrous/music/PlaybackView;
+-
+-    const-string v1, "Song unavailable. Trying the next track."
+-
+-    invoke-virtual {v0, v1}, Lcom/ferrous/music/PlaybackView;->setError(Ljava/lang/String;)V
+-
+-    invoke-virtual {v0}, Lcom/ferrous/music/PlaybackView;->update()V
+-
+-    const/4 v0, 0x0
+-
+-    invoke-direct {p0, v0}, Lcom/ferrous/music/PlaybackService;->advance(Z)V
+-
+-    :cond_1
+-    return-void
+-.end method
+-
+-.method public final runManualResolveRetry(Lcom/ferrous/music/Track;IJ)V
+-    .locals 8
+-
+-    iget-boolean v0, p0, Lcom/ferrous/music/PlaybackService;->closed:Z
+-
+-    if-nez v0, :cond_1
+-
+-    iget v0, p0, Lcom/ferrous/music/PlaybackService;->generation:I
+-
+-    if-ne p2, v0, :cond_1
+-
+-    iget-boolean v0, p0, Lcom/ferrous/music/PlaybackService;->nextSelection:Z
+-
+-    if-nez v0, :cond_1
+-
+-    sget-object v0, Lcom/ferrous/music/PlaybackView;->INSTANCE:Lcom/ferrous/music/PlaybackView;
+-
+-    invoke-virtual {v0}, Lcom/ferrous/music/PlaybackView;->getPending()Lcom/ferrous/music/Track;
+-
+-    move-result-object v1
+-
+-    if-eqz v1, :cond_1
+-
+-    invoke-virtual {v1}, Lcom/ferrous/music/Track;->getId()Ljava/lang/String;
+-
+-    move-result-object v1
+-
+-    invoke-virtual {p1}, Lcom/ferrous/music/Track;->getId()Ljava/lang/String;
+-
+-    move-result-object v2
+-
+-    invoke-static {v1, v2}, Lkotlin/jvm/internal/Intrinsics;->areEqual(Ljava/lang/Object;Ljava/lang/Object;)Z
+-
+-    move-result v1
+-
+-    if-eqz v1, :cond_1
+-
+-    iget-boolean v1, p0, Lcom/ferrous/music/PlaybackService;->recoveryIntent:Z
+-
+-    if-eqz v1, :cond_0
+-
+-    iget-object v1, p0, Lcom/ferrous/music/PlaybackService;->player:Landroidx/media3/exoplayer/ExoPlayer;
+-
+-    if-eqz v1, :cond_0
+-
+-    invoke-interface {v1}, Landroidx/media3/exoplayer/ExoPlayer;->getPlayWhenReady()Z
+-
+-    move-result v1
+-
+-    if-eqz v1, :cond_0
+-
+-    invoke-static {p0, p1}, Lcom/ferrous/music/CloudStudio;->playAllowed(Ljava/lang/Object;Ljava/lang/Object;)Z
+-
+-    move-result v1
+-
+-    if-eqz v1, :cond_0
+-
+-    move-object v1, p0
+-
+-    move-object v2, p1
+-
+-    const/4 v3, 0x0
+-
+-    const/4 v4, 0x0
+-
+-    move-wide v5, p3
+-
+-    const/4 v7, 0x1
+-
+-    invoke-direct/range {v1 .. v7}, Lcom/ferrous/music/PlaybackService;->open(Lcom/ferrous/music/Track;ZZJZ)V
+-
+-    return-void
+-
+-    :cond_0
+-    invoke-virtual {v0, p1}, Lcom/ferrous/music/PlaybackView;->setTrack(Lcom/ferrous/music/Track;)V
+-
+-    const/4 v1, 0x0
+-
+-    invoke-virtual {v0, v1}, Lcom/ferrous/music/PlaybackView;->setPending(Lcom/ferrous/music/Track;)V
+-
+-    const-string v1, "Retry stopped. Press Play to retry the selected song."
+-
+-    invoke-virtual {v0, v1}, Lcom/ferrous/music/PlaybackView;->setDiagnostics(Ljava/lang/String;)V
+-
+-    invoke-virtual {v0}, Lcom/ferrous/music/PlaybackView;->update()V
+-
+-    :cond_1
+-    return-void
+-.end method
+-
+-.method public final setRecoveryIntent(Z)V
++.method public final setPlaybackIntent(Z)V
+     .locals 0
+-
+-    iput-boolean p1, p0, Lcom/ferrous/music/PlaybackService;->recoveryIntent:Z
+-
+-    if-nez p1, :cond_0
+-
+-    iput-boolean p1, p0, Lcom/ferrous/music/PlaybackService;->recoveryRunning:Z
+-
+-    :cond_0
+-    return-void
+-.end method
+-
+-.method public final transientRetryLimit()I
+-    .locals 1
+-
+-    iget-boolean v0, p0, Lcom/ferrous/music/PlaybackService;->nextSelection:Z
+-
+-    if-eqz v0, :cond_0
+-
+-    const/4 v0, 0x2
+-
+-    return v0
+-
+-    :cond_0
+-    const/4 v0, 0x3
+-
+-    return v0
+-.end method
++    iput-boolean p1, p0, Lcom/ferrous/music/PlaybackService;->playbackIntent:Z
++    return-void
++.end method
+--- a/latest/smali_classes3/com/ferrous/music/PlaybackService$onCreate$6.smali
++++ b/latest/smali_classes3/com/ferrous/music/PlaybackService$onCreate$6.smali
+@@ -194,192 +194,185 @@
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_0
++    if-eqz v0, :policy_allowed
+ 
+     return-void
+ 
++    :policy_allowed
++    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
++
++    invoke-static {v0}, Lcom/ferrous/music/PlaybackService;->access$getTimerHandler$p(Lcom/ferrous/music/PlaybackService;)Landroid/os/Handler;
++
++    move-result-object v0
++
++    iget-object v1, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
++
++    invoke-static {v1}, Lcom/ferrous/music/PlaybackService;->access$getSaveTick$p(Lcom/ferrous/music/PlaybackService;)Lcom/ferrous/music/PlaybackService$saveTick$1;
++
++    move-result-object v1
++
++    check-cast v1, Ljava/lang/Runnable;
++
++    invoke-virtual {v0, v1}, Landroid/os/Handler;->removeCallbacks(Ljava/lang/Runnable;)V
++
++    .line 185
++    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
++
++    invoke-static {v0}, Lcom/ferrous/music/PlaybackService;->access$checkpoint(Lcom/ferrous/music/PlaybackService;)V
++
++    .line 186
++    if-eqz p1, :cond_0
++
++    .line 187
++    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
++
++    invoke-static {v0}, Lcom/ferrous/music/PlaybackService;->access$getTimerHandler$p(Lcom/ferrous/music/PlaybackService;)Landroid/os/Handler;
++
++    move-result-object v0
++
++    iget-object v1, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
++
++    invoke-static {v1}, Lcom/ferrous/music/PlaybackService;->access$getSaveTick$p(Lcom/ferrous/music/PlaybackService;)Lcom/ferrous/music/PlaybackService$saveTick$1;
++
++    move-result-object v1
++
++    check-cast v1, Ljava/lang/Runnable;
++
++    const-wide/16 v2, 0x2710
++
++    invoke-virtual {v0, v1, v2, v3}, Landroid/os/Handler;->postDelayed(Ljava/lang/Runnable;J)Z
++
++    .line 188
++    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
++
++    invoke-static {v0}, Lcom/ferrous/music/PlaybackService;->access$getAudioStarted$p(Lcom/ferrous/music/PlaybackService;)Z
++
++    move-result v0
++
++    if-nez v0, :cond_0
++
++    sget-object v0, Lcom/ferrous/music/PlaybackView;->INSTANCE:Lcom/ferrous/music/PlaybackView;
++
++    invoke-static {}, Landroid/os/SystemClock;->elapsedRealtime()J
++
++    move-result-wide v1
++
++    iget-object v3, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
++
++    invoke-static {v3}, Lcom/ferrous/music/PlaybackService;->access$getPlaybackSelectedAt$p(Lcom/ferrous/music/PlaybackService;)J
++
++    move-result-wide v3
++
++    sub-long/2addr v1, v3
++
++    iget-object v3, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
++
++    invoke-static {v3}, Lcom/ferrous/music/PlaybackService;->access$getStartupRoute$p(Lcom/ferrous/music/PlaybackService;)Ljava/lang/String;
++
++    move-result-object v3
++
++    iget-object v4, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
++
++    invoke-static {v4}, Lcom/ferrous/music/PlaybackService;->access$getRetries$p(Lcom/ferrous/music/PlaybackService;)I
++
++    move-result v4
++
++    new-instance v5, Ljava/lang/StringBuilder;
++
++    invoke-direct {v5}, Ljava/lang/StringBuilder;-><init>()V
++
++    const-string v6, "First audio \u00b7 "
++
++    invoke-virtual {v5, v6}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    move-result-object v5
++
++    invoke-virtual {v5, v1, v2}, Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;
++
++    move-result-object v1
++
++    const-string v2, " ms \u00b7 "
++
++    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    move-result-object v1
++
++    invoke-virtual {v1, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    move-result-object v1
++
++    const-string v2, " \u00b7 Retries "
++
++    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    move-result-object v1
++
++    invoke-virtual {v1, v4}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
++
++    move-result-object v1
++
++    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
++
++    move-result-object v1
++
++    invoke-virtual {v0, v1}, Lcom/ferrous/music/PlaybackView;->setDiagnostics(Ljava/lang/String;)V
++
++    .line 190
+     :cond_0
+-    if-eqz p1, :cond_1
+-
+-    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
+-
+-    invoke-virtual {v0}, Lcom/ferrous/music/PlaybackService;->recoveryStarted()V
+-
++    sget-object v0, Lcom/ferrous/music/Widgets;->INSTANCE:Lcom/ferrous/music/Widgets;
++
++    invoke-virtual {v0, p1}, Lcom/ferrous/music/Widgets;->setPlaying(Z)V
++
++    .line 191
++    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
++
++    invoke-static {v0}, Lcom/ferrous/music/PlaybackService;->access$getWidgetListener$p(Lcom/ferrous/music/PlaybackService;)Lkotlin/jvm/functions/Function0;
++
++    move-result-object v0
++
++    invoke-interface {v0}, Lkotlin/jvm/functions/Function0;->invoke()Ljava/lang/Object;
++
++    .line 192
++    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
++
++    invoke-static {v0}, Lcom/ferrous/music/PlaybackService;->access$settleClock(Lcom/ferrous/music/PlaybackService;)V
++
++    .line 193
++    if-nez p1, :cond_1
++
++    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
++
++    invoke-static {v0}, Lcom/ferrous/music/PlaybackService;->access$stopWarmup(Lcom/ferrous/music/PlaybackService;)V
++
++    .line 194
+     :cond_1
+-    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
+-
+-    invoke-static {v0}, Lcom/ferrous/music/PlaybackService;->access$getTimerHandler$p(Lcom/ferrous/music/PlaybackService;)Landroid/os/Handler;
+-
+-    move-result-object v0
+-
+-    iget-object v1, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
+-
+-    invoke-static {v1}, Lcom/ferrous/music/PlaybackService;->access$getSaveTick$p(Lcom/ferrous/music/PlaybackService;)Lcom/ferrous/music/PlaybackService$saveTick$1;
+-
+-    move-result-object v1
+-
+-    check-cast v1, Ljava/lang/Runnable;
+-
+-    invoke-virtual {v0, v1}, Landroid/os/Handler;->removeCallbacks(Ljava/lang/Runnable;)V
+-
+-    .line 185
+-    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
+-
+-    invoke-static {v0}, Lcom/ferrous/music/PlaybackService;->access$checkpoint(Lcom/ferrous/music/PlaybackService;)V
+-
+-    .line 186
+-    if-eqz p1, :cond_2
+-
+-    .line 187
+-    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
+-
+-    invoke-static {v0}, Lcom/ferrous/music/PlaybackService;->access$getTimerHandler$p(Lcom/ferrous/music/PlaybackService;)Landroid/os/Handler;
+-
+-    move-result-object v0
+-
+-    iget-object v1, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
+-
+-    invoke-static {v1}, Lcom/ferrous/music/PlaybackService;->access$getSaveTick$p(Lcom/ferrous/music/PlaybackService;)Lcom/ferrous/music/PlaybackService$saveTick$1;
+-
+-    move-result-object v1
+-
+-    check-cast v1, Ljava/lang/Runnable;
+-
+-    const-wide/16 v2, 0x2710
+-
+-    invoke-virtual {v0, v1, v2, v3}, Landroid/os/Handler;->postDelayed(Ljava/lang/Runnable;J)Z
+-
+-    .line 188
++    if-eqz p1, :cond_c
++
++    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
++
++    invoke-static {v0}, Lcom/ferrous/music/PlaybackService;->access$getActive$p(Lcom/ferrous/music/PlaybackService;)Lcom/ferrous/music/Track;
++
++    move-result-object v0
++
++    if-eqz v0, :cond_c
++
++    .line 195
+     iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
+ 
+     invoke-static {v0}, Lcom/ferrous/music/PlaybackService;->access$getAudioStarted$p(Lcom/ferrous/music/PlaybackService;)Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_2
+-
+-    sget-object v0, Lcom/ferrous/music/PlaybackView;->INSTANCE:Lcom/ferrous/music/PlaybackView;
+-
+-    invoke-static {}, Landroid/os/SystemClock;->elapsedRealtime()J
+-
+-    move-result-wide v1
+-
+-    iget-object v3, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
+-
+-    invoke-static {v3}, Lcom/ferrous/music/PlaybackService;->access$getPlaybackSelectedAt$p(Lcom/ferrous/music/PlaybackService;)J
+-
+-    move-result-wide v3
+-
+-    sub-long/2addr v1, v3
+-
+-    iget-object v3, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
+-
+-    invoke-static {v3}, Lcom/ferrous/music/PlaybackService;->access$getStartupRoute$p(Lcom/ferrous/music/PlaybackService;)Ljava/lang/String;
++    if-nez v0, :cond_3
++
++    .line 196
++    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
++
++    invoke-static {v0}, Lcom/ferrous/music/PlaybackService;->access$getActive$p(Lcom/ferrous/music/PlaybackService;)Lcom/ferrous/music/Track;
+ 
+     move-result-object v3
+ 
+-    iget-object v4, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
+-
+-    invoke-static {v4}, Lcom/ferrous/music/PlaybackService;->access$getRetries$p(Lcom/ferrous/music/PlaybackService;)I
+-
+-    move-result v4
+-
+-    new-instance v5, Ljava/lang/StringBuilder;
+-
+-    invoke-direct {v5}, Ljava/lang/StringBuilder;-><init>()V
+-
+-    const-string v6, "First audio \u00b7 "
+-
+-    invoke-virtual {v5, v6}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+-
+-    move-result-object v5
+-
+-    invoke-virtual {v5, v1, v2}, Ljava/lang/StringBuilder;->append(J)Ljava/lang/StringBuilder;
+-
+-    move-result-object v1
+-
+-    const-string v2, " ms \u00b7 "
+-
+-    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+-
+-    move-result-object v1
+-
+-    invoke-virtual {v1, v3}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+-
+-    move-result-object v1
+-
+-    const-string v2, " \u00b7 Retries "
+-
+-    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+-
+-    move-result-object v1
+-
+-    invoke-virtual {v1, v4}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+-
+-    move-result-object v1
+-
+-    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+-
+-    move-result-object v1
+-
+-    invoke-virtual {v0, v1}, Lcom/ferrous/music/PlaybackView;->setDiagnostics(Ljava/lang/String;)V
+-
+-    .line 190
+-    :cond_2
+-    sget-object v0, Lcom/ferrous/music/Widgets;->INSTANCE:Lcom/ferrous/music/Widgets;
+-
+-    invoke-virtual {v0, p1}, Lcom/ferrous/music/Widgets;->setPlaying(Z)V
+-
+-    .line 191
+-    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
+-
+-    invoke-static {v0}, Lcom/ferrous/music/PlaybackService;->access$getWidgetListener$p(Lcom/ferrous/music/PlaybackService;)Lkotlin/jvm/functions/Function0;
+-
+-    move-result-object v0
+-
+-    invoke-interface {v0}, Lkotlin/jvm/functions/Function0;->invoke()Ljava/lang/Object;
+-
+-    .line 192
+-    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
+-
+-    invoke-static {v0}, Lcom/ferrous/music/PlaybackService;->access$settleClock(Lcom/ferrous/music/PlaybackService;)V
+-
+-    .line 193
+-    if-nez p1, :cond_3
+-
+-    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
+-
+-    invoke-static {v0}, Lcom/ferrous/music/PlaybackService;->access$stopWarmup(Lcom/ferrous/music/PlaybackService;)V
+-
+-    .line 194
+-    :cond_3
+-    if-eqz p1, :cond_e
+-
+-    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
+-
+-    invoke-static {v0}, Lcom/ferrous/music/PlaybackService;->access$getActive$p(Lcom/ferrous/music/PlaybackService;)Lcom/ferrous/music/Track;
+-
+-    move-result-object v0
+-
+-    if-eqz v0, :cond_e
+-
+-    .line 195
+-    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
+-
+-    invoke-static {v0}, Lcom/ferrous/music/PlaybackService;->access$getAudioStarted$p(Lcom/ferrous/music/PlaybackService;)Z
+-
+-    move-result v0
+-
+-    if-nez v0, :cond_5
+-
+-    .line 196
+-    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
+-
+-    invoke-static {v0}, Lcom/ferrous/music/PlaybackService;->access$getActive$p(Lcom/ferrous/music/PlaybackService;)Lcom/ferrous/music/Track;
+-
+-    move-result-object v3
+-
+-    if-eqz v3, :cond_4
++    if-eqz v3, :cond_2
+ 
+     iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
+ 
+@@ -424,14 +417,14 @@
+     .line 197
+     .end local v3    # "it":Lcom/ferrous/music/Track;
+     .end local v9    # "$i$a$-let-PlaybackService$onCreate$6$onIsPlayingChanged$1":I
+-    :cond_4
++    :cond_2
+     iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
+ 
+     invoke-static {v0}, Lcom/ferrous/music/PlaybackService;->access$getNativeCatalogStream$p(Lcom/ferrous/music/PlaybackService;)Z
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_5
++    if-eqz v0, :cond_3
+ 
+     .line 198
+     const-string v0, "Wave Streamer"
+@@ -490,7 +483,7 @@
+ 
+     .line 202
+     .end local v0    # "engine":Ljava/lang/String;
+-    :cond_5
++    :cond_3
+     sget-object v0, Lcom/ferrous/music/PlaybackView;->INSTANCE:Lcom/ferrous/music/PlaybackView;
+ 
+     invoke-virtual {v0}, Lcom/ferrous/music/PlaybackView;->getPending()Lcom/ferrous/music/Track;
+@@ -499,7 +492,7 @@
+ 
+     const/4 v1, 0x0
+ 
+-    if-eqz v0, :cond_6
++    if-eqz v0, :cond_4
+ 
+     invoke-virtual {v0}, Lcom/ferrous/music/Track;->getId()Ljava/lang/String;
+ 
+@@ -507,7 +500,7 @@
+ 
+     goto :goto_0
+ 
+-    :cond_6
++    :cond_4
+     move-object v0, v1
+ 
+     :goto_0
+@@ -517,7 +510,7 @@
+ 
+     move-result-object v2
+ 
+-    if-eqz v2, :cond_7
++    if-eqz v2, :cond_5
+ 
+     invoke-virtual {v2}, Lcom/ferrous/music/Track;->getId()Ljava/lang/String;
+ 
+@@ -525,7 +518,7 @@
+ 
+     goto :goto_1
+ 
+-    :cond_7
++    :cond_5
+     move-object v2, v1
+ 
+     :goto_1
+@@ -533,7 +526,7 @@
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_9
++    if-eqz v0, :cond_7
+ 
+     .line 203
+     sget-object v0, Lcom/ferrous/music/PlaybackView;->INSTANCE:Lcom/ferrous/music/PlaybackView;
+@@ -554,7 +547,7 @@
+ 
+     move-result v2
+ 
+-    if-eqz v2, :cond_8
++    if-eqz v2, :cond_6
+ 
+     .line 206
+     const-string v2, "Wave Streamer"
+@@ -562,7 +555,7 @@
+     goto :goto_2
+ 
+     .line 207
+-    :cond_8
++    :cond_6
+     move-object v2, v1
+ 
+     .line 205
+@@ -575,19 +568,96 @@
+     invoke-virtual {v0}, Lcom/ferrous/music/PlaybackView;->update()V
+ 
+     .line 210
++    :cond_7
++    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
++
++    const/4 v2, 0x1
++
++    invoke-static {v0, v2}, Lcom/ferrous/music/PlaybackService;->access$setAudioStarted$p(Lcom/ferrous/music/PlaybackService;Z)V
++
++    .line 211
++    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
++
++    invoke-static {v0}, Lcom/ferrous/music/PlaybackService;->access$warmNext(Lcom/ferrous/music/PlaybackService;)V
++
++    .line 212
++    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
++
++    iget-object v2, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
++
++    invoke-static {v2}, Lcom/ferrous/music/PlaybackService;->access$getPlayer$p(Lcom/ferrous/music/PlaybackService;)Landroidx/media3/exoplayer/ExoPlayer;
++
++    move-result-object v2
++
++    const-string v3, "player"
++
++    if-nez v2, :cond_8
++
++    invoke-static {v3}, Lkotlin/jvm/internal/Intrinsics;->throwUninitializedPropertyAccessException(Ljava/lang/String;)V
++
++    move-object v2, v1
++
++    :cond_8
++    invoke-interface {v2}, Landroidx/media3/exoplayer/ExoPlayer;->getAudioSessionId()I
++
++    move-result v2
++
++    invoke-static {v0, v2}, Lcom/ferrous/music/PlaybackService;->access$attachEffects(Lcom/ferrous/music/PlaybackService;I)V
++
++    .line 213
++    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
++
++    invoke-static {v0}, Lcom/ferrous/music/PlaybackService;->access$getSessionPlayed$p(Lcom/ferrous/music/PlaybackService;)Ljava/util/LinkedHashSet;
++
++    move-result-object v0
++
++    iget-object v2, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
++
++    invoke-static {v2}, Lcom/ferrous/music/PlaybackService;->access$getActive$p(Lcom/ferrous/music/PlaybackService;)Lcom/ferrous/music/Track;
++
++    move-result-object v2
++
++    if-eqz v2, :cond_b
++
++    invoke-virtual {v2}, Lcom/ferrous/music/Track;->getId()Ljava/lang/String;
++
++    move-result-object v2
++
++    invoke-virtual {v0, v2}, Ljava/util/LinkedHashSet;->add(Ljava/lang/Object;)Z
++
++    .line 214
++    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
++
++    invoke-static {}, Landroid/os/SystemClock;->elapsedRealtime()J
++
++    move-result-wide v4
++
++    invoke-static {v0, v4, v5}, Lcom/ferrous/music/PlaybackService;->access$setStartedAt$p(Lcom/ferrous/music/PlaybackService;J)V
++
++    .line 215
++    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
++
++    invoke-static {v0}, Lcom/ferrous/music/PlaybackService;->access$getPlayer$p(Lcom/ferrous/music/PlaybackService;)Landroidx/media3/exoplayer/ExoPlayer;
++
++    move-result-object v0
++
++    if-nez v0, :cond_9
++
++    invoke-static {v3}, Lkotlin/jvm/internal/Intrinsics;->throwUninitializedPropertyAccessException(Ljava/lang/String;)V
++
++    move-object v0, v1
++
+     :cond_9
+-    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
+-
+-    const/4 v2, 0x1
+-
+-    invoke-static {v0, v2}, Lcom/ferrous/music/PlaybackService;->access$setAudioStarted$p(Lcom/ferrous/music/PlaybackService;Z)V
+-
+-    .line 211
+-    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
+-
+-    invoke-static {v0}, Lcom/ferrous/music/PlaybackService;->access$warmNext(Lcom/ferrous/music/PlaybackService;)V
+-
+-    .line 212
++    invoke-interface {v0}, Landroidx/media3/exoplayer/ExoPlayer;->getDuration()J
++
++    move-result-wide v4
++
++    const-wide/16 v6, 0x0
++
++    cmp-long v0, v4, v6
++
++    if-lez v0, :cond_c
++
+     iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
+ 
+     iget-object v2, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
+@@ -596,90 +666,13 @@
+ 
+     move-result-object v2
+ 
+-    const-string v3, "player"
+-
+     if-nez v2, :cond_a
+ 
+     invoke-static {v3}, Lkotlin/jvm/internal/Intrinsics;->throwUninitializedPropertyAccessException(Ljava/lang/String;)V
+ 
+-    move-object v2, v1
++    goto :goto_3
+ 
+     :cond_a
+-    invoke-interface {v2}, Landroidx/media3/exoplayer/ExoPlayer;->getAudioSessionId()I
+-
+-    move-result v2
+-
+-    invoke-static {v0, v2}, Lcom/ferrous/music/PlaybackService;->access$attachEffects(Lcom/ferrous/music/PlaybackService;I)V
+-
+-    .line 213
+-    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
+-
+-    invoke-static {v0}, Lcom/ferrous/music/PlaybackService;->access$getSessionPlayed$p(Lcom/ferrous/music/PlaybackService;)Ljava/util/LinkedHashSet;
+-
+-    move-result-object v0
+-
+-    iget-object v2, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
+-
+-    invoke-static {v2}, Lcom/ferrous/music/PlaybackService;->access$getActive$p(Lcom/ferrous/music/PlaybackService;)Lcom/ferrous/music/Track;
+-
+-    move-result-object v2
+-
+-    if-eqz v2, :cond_d
+-
+-    invoke-virtual {v2}, Lcom/ferrous/music/Track;->getId()Ljava/lang/String;
+-
+-    move-result-object v2
+-
+-    invoke-virtual {v0, v2}, Ljava/util/LinkedHashSet;->add(Ljava/lang/Object;)Z
+-
+-    .line 214
+-    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
+-
+-    invoke-static {}, Landroid/os/SystemClock;->elapsedRealtime()J
+-
+-    move-result-wide v4
+-
+-    invoke-static {v0, v4, v5}, Lcom/ferrous/music/PlaybackService;->access$setStartedAt$p(Lcom/ferrous/music/PlaybackService;J)V
+-
+-    .line 215
+-    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
+-
+-    invoke-static {v0}, Lcom/ferrous/music/PlaybackService;->access$getPlayer$p(Lcom/ferrous/music/PlaybackService;)Landroidx/media3/exoplayer/ExoPlayer;
+-
+-    move-result-object v0
+-
+-    if-nez v0, :cond_b
+-
+-    invoke-static {v3}, Lkotlin/jvm/internal/Intrinsics;->throwUninitializedPropertyAccessException(Ljava/lang/String;)V
+-
+-    move-object v0, v1
+-
+-    :cond_b
+-    invoke-interface {v0}, Landroidx/media3/exoplayer/ExoPlayer;->getDuration()J
+-
+-    move-result-wide v4
+-
+-    const-wide/16 v6, 0x0
+-
+-    cmp-long v0, v4, v6
+-
+-    if-lez v0, :cond_e
+-
+-    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
+-
+-    iget-object v2, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
+-
+-    invoke-static {v2}, Lcom/ferrous/music/PlaybackService;->access$getPlayer$p(Lcom/ferrous/music/PlaybackService;)Landroidx/media3/exoplayer/ExoPlayer;
+-
+-    move-result-object v2
+-
+-    if-nez v2, :cond_c
+-
+-    invoke-static {v3}, Lkotlin/jvm/internal/Intrinsics;->throwUninitializedPropertyAccessException(Ljava/lang/String;)V
+-
+-    goto :goto_3
+-
+-    :cond_c
+     move-object v1, v2
+ 
+     :goto_3
+@@ -692,7 +685,7 @@
+     goto :goto_4
+ 
+     .line 213
+-    :cond_d
++    :cond_b
+     new-instance v0, Ljava/lang/IllegalStateException;
+ 
+     const-string v1, "Required value was null."
+@@ -706,21 +699,11 @@
+     throw v0
+ 
+     .line 217
+-    :cond_e
++    :cond_c
+     :goto_4
+     return-void
+ .end method
+ 
+-.method public onPlayWhenReadyChanged(ZI)V
+-    .locals 1
+-
+-    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
+-
+-    invoke-virtual {v0, p1}, Lcom/ferrous/music/PlaybackService;->setRecoveryIntent(Z)V
+-
+-    return-void
+-.end method
+-
+ .method public onPlaybackStateChanged(I)V
+     .locals 9
+     .param p1, "state"    # I
+@@ -824,10 +807,6 @@
+     const/4 v5, 0x4
+ 
+     if-ne p1, v5, :cond_c
+-
+-    iget-object v5, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
+-
+-    invoke-virtual {v5}, Lcom/ferrous/music/PlaybackService;->resetFailureRecovery()V
+ 
+     .line 224
+     iget-object v5, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
+@@ -1176,57 +1155,70 @@
+ 
+     move-object v4, v8
+ 
+-    check-cast v4, Landroidx/media3/exoplayer/ExoPlaybackException;
+-
+-    invoke-virtual {v4}, Landroidx/media3/exoplayer/ExoPlaybackException;->getErrorCodeName()Ljava/lang/String;
++    check-cast v4, Ljava/lang/Throwable;
++
++    invoke-static {v4}, Lkotlin/ExceptionsKt;->stackTraceToString(Ljava/lang/Throwable;)Ljava/lang/String;
+ 
+     move-result-object v4
+ 
+     goto :goto_1
+ 
++    .line 243
+     :cond_7
+     iget v4, v10, Landroidx/media3/datasource/HttpDataSource$InvalidResponseCodeException;->responseCode:I
+ 
+-    const/16 v5, 0x193
+-
+-    if-eq v4, v5, :cond_8
+-
+-    const/16 v5, 0x191
+-
+-    if-eq v4, v5, :cond_8
+-
+-    new-instance v5, Ljava/lang/StringBuilder;
+-
+-    invoke-direct {v5}, Ljava/lang/StringBuilder;-><init>()V
+-
+-    const-string v6, "Playback request failed: HTTP "
+-
+-    invoke-virtual {v5, v6}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+-
+-    invoke-virtual {v5, v4}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+-
+-    invoke-virtual {v5}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
++    iget-object v5, v10, Landroidx/media3/datasource/HttpDataSource$InvalidResponseCodeException;->responseMessage:Ljava/lang/String;
++
++    if-nez v5, :cond_8
++
++    const-string v5, ""
++
++    :cond_8
++    iget-object v6, v10, Landroidx/media3/datasource/HttpDataSource$InvalidResponseCodeException;->responseBody:[B
++
++    const-string v7, "responseBody"
++
++    invoke-static {v6, v7}, Lkotlin/jvm/internal/Intrinsics;->checkNotNullExpressionValue(Ljava/lang/Object;Ljava/lang/String;)V
++
++    new-instance v7, Ljava/lang/String;
++
++    sget-object v11, Lkotlin/text/Charsets;->UTF_8:Ljava/nio/charset/Charset;
++
++    invoke-direct {v7, v6, v11}, Ljava/lang/String;-><init>([BLjava/nio/charset/Charset;)V
++
++    new-instance v6, Ljava/lang/StringBuilder;
++
++    invoke-direct {v6}, Ljava/lang/StringBuilder;-><init>()V
++
++    const-string v11, "HTTP "
++
++    invoke-virtual {v6, v11}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    move-result-object v6
++
++    invoke-virtual {v6, v4}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+ 
+     move-result-object v4
+ 
+-    goto :goto_1
+-
+-    :cond_8
+-    new-instance v5, Ljava/lang/StringBuilder;
+-
+-    invoke-direct {v5}, Ljava/lang/StringBuilder;-><init>()V
+-
+-    const-string v6, "Provider refused playback (HTTP "
+-
+-    invoke-virtual {v5, v6}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+-
+-    invoke-virtual {v5, v4}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+-
+-    const-string v6, "). Sign-in requirement is not confirmed."
+-
+-    invoke-virtual {v5, v6}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+-
+-    invoke-virtual {v5}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
++    const-string v6, " "
++
++    invoke-virtual {v4, v6}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    move-result-object v4
++
++    invoke-virtual {v4, v5}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    move-result-object v4
++
++    invoke-virtual {v4, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    move-result-object v4
++
++    invoke-virtual {v4, v7}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    move-result-object v4
++
++    invoke-virtual {v4}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+ 
+     move-result-object v4
+ 
+@@ -1315,11 +1307,7 @@
+ 
+     move-result v4
+ 
+-    iget-object v5, v0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
+-
+-    invoke-virtual {v5}, Lcom/ferrous/music/PlaybackService;->transientRetryLimit()I
+-
+-    move-result v5
++    const/4 v5, 0x2
+ 
+     if-ge v4, v5, :cond_10
+ 
+@@ -1648,3 +1636,10 @@
+     :goto_7
+     return-void
+ .end method
++
++.method public onPlayWhenReadyChanged(ZI)V
++    .locals 1
++    iget-object v0, p0, Lcom/ferrous/music/PlaybackService$onCreate$6;->this$0:Lcom/ferrous/music/PlaybackService;
++    invoke-virtual {v0, p1}, Lcom/ferrous/music/PlaybackService;->setPlaybackIntent(Z)V
++    return-void
++.end method
+--- a/latest/smali_classes3/com/ferrous/music/PlaybackService$Commands.smali
++++ b/latest/smali_classes3/com/ferrous/music/PlaybackService$Commands.smali
+@@ -1421,8 +1421,6 @@
+     .local v8, "it":Lcom/ferrous/music/Track;
+     const/4 v6, 0x0
+ 
+-    invoke-virtual {v7, v8}, Lcom/ferrous/music/PlaybackService;->manualReloadSelection(Lcom/ferrous/music/Track;)V
+-
+     .line 287
+     .local v6, "$i$a$-let-PlaybackService$Commands$onCustomCommand$2":I
+     const-string v9, "leave"
+@@ -1638,6 +1636,8 @@
+ 
+     .line 338
+     return-object v0
++
++    nop
+ 
+     :sswitch_data_0
+     .sparse-switch
+--- a/latest/smali_classes3/com/ferrous/music/LocalMusicRepository.smali
++++ b/latest/smali_classes3/com/ferrous/music/LocalMusicRepository.smali
+@@ -270,7 +270,7 @@
+     .line 272
+     const-wide/32 v12, 0x36ee80
+ 
+-    const/16 v14, 0x30
++    const/16 v14, 0xc
+ 
+     move-object v10, v0
+ 
+--- a/latest/smali_classes3/com/ferrous/music/WaveBuffer.smali
++++ b/latest/smali_classes3/com/ferrous/music/WaveBuffer.smali
+@@ -395,12 +395,17 @@
+     move-exception v1
+ 
+     :goto_1
+-    iget-object v1, p0, Lcom/ferrous/music/WaveBuffer;->app:Landroid/content/Context;
+-
+-    invoke-static {v1, v0}, Lcom/ferrous/music/WavePreparation;->effectiveMode(Landroid/content/Context;I)I
+-
+-    move-result v0
+-
++    const-string v1, "streaming"
++
++    invoke-static {v1}, Lcom/ferrous/music/CloudStudio;->allowed(Ljava/lang/String;)Z
++
++    move-result v1
++
++    if-nez v1, :allowed
++
++    const/4 v0, 0x0
++
++    :allowed
+     return v0
+ .end method
+ 
+@@ -476,11 +481,7 @@
+ 
+     .line 134
+     .local v10, "rejected":Ljava/util/HashSet;
+-    move/from16 v0, p5
+-
+-    invoke-static {v0}, Lcom/ferrous/music/WavePreparation;->budget(I)J
+-
+-    move-result-wide v0
++    const-wide/32 v0, 0x2000000
+ 
+     .line 135
+     .local v0, "remaining":J
+@@ -500,9 +501,7 @@
+ 
+     move/from16 v13, p4
+ 
+-    move/from16 v3, p5
+-
+-    invoke-static {v12, v3}, Lcom/ferrous/music/WavePreparation;->steps(Ljava/util/List;I)Ljava/util/List;
++    invoke-virtual {v2, v12, v13}, Lcom/ferrous/music/WavePlan;->steps(Ljava/util/List;Z)Ljava/util/List;
+ 
+     move-result-object v2
+ 
+@@ -2477,49 +2476,6 @@
+ 
+ 
+ # virtual methods
+-.method public final cachedTarget(Lcom/ferrous/music/Track;)Lcom/ferrous/music/PlaybackTarget;
+-    .locals 3
+-
+-    const/4 v0, 0x0
+-
+-    iget-object v1, p0, Lcom/ferrous/music/WaveBuffer;->repo:Lcom/ferrous/music/LocalMusicRepository;
+-
+-    invoke-virtual {v1, p1}, Lcom/ferrous/music/LocalMusicRepository;->cachedMatch(Lcom/ferrous/music/Track;)Lcom/ferrous/music/PlaybackTarget;
+-
+-    move-result-object v1
+-
+-    if-eqz v1, :cond_0
+-
+-    invoke-virtual {v1}, Lcom/ferrous/music/PlaybackTarget;->getCatalog()Z
+-
+-    move-result v2
+-
+-    if-eqz v2, :cond_0
+-
+-    invoke-virtual {v1}, Lcom/ferrous/music/PlaybackTarget;->getTrack()Lcom/ferrous/music/Track;
+-
+-    move-result-object v2
+-
+-    invoke-virtual {v2}, Lcom/ferrous/music/Track;->getYoutubeId()Ljava/lang/String;
+-
+-    move-result-object v2
+-
+-    iget-object v0, p0, Lcom/ferrous/music/WaveBuffer;->repo:Lcom/ferrous/music/LocalMusicRepository;
+-
+-    invoke-virtual {v0, v2}, Lcom/ferrous/music/LocalMusicRepository;->cachedTicket(Ljava/lang/String;)Lcom/ferrous/music/WaveTicket;
+-
+-    move-result-object v0
+-
+-    if-eqz v0, :cond_0
+-
+-    return-object v1
+-
+-    :cond_0
+-    const/4 v0, 0x0
+-
+-    return-object v0
+-.end method
+-
+ .method public final cancel()V
+     .locals 4
+ 
+@@ -2843,7 +2799,7 @@
+     check-cast v0, Ljava/lang/Iterable;
+ 
+     .line 116
+-    const/16 v1, 0x20
++    const/16 v1, 0x9
+ 
+     invoke-static {v0, v1}, Lkotlin/collections/CollectionsKt;->take(Ljava/lang/Iterable;I)Ljava/util/List;
+ 
+@@ -2865,34 +2821,48 @@
+ 
+     if-nez v10, :cond_2
+ 
+-    goto :goto_1
++    goto :goto_3
+ 
+     .line 119
+     :cond_2
+     const/4 v0, 0x1
+ 
+-    if-nez p2, :cond_3
+-
+-    move v10, v0
++    if-eqz p2, :cond_3
++
++    const/4 v2, 0x2
++
++    if-ne v10, v2, :cond_3
++
++    move v2, v0
++
++    goto :goto_1
+ 
+     :cond_3
+-    const/4 v11, 0x0
+-
+-    const/4 v1, 0x2
+-
+-    if-lt v10, v1, :cond_4
+-
+-    move v11, v0
++    const/4 v2, 0x0
++
++    :goto_1
++    move v11, v2
++
++    .line 120
++    .local v11, "useTiers":Z
++    move-object v2, v9
++
++    check-cast v2, Ljava/lang/Iterable;
++
++    if-eqz v11, :cond_4
++
++    goto :goto_2
+ 
+     :cond_4
+-    invoke-static {v10}, Lcom/ferrous/music/WavePreparation;->limit(I)I
+-
+-    move-result v1
+-
+-    invoke-static {v9, v1}, Lkotlin/collections/CollectionsKt;->take(Ljava/lang/Iterable;I)Ljava/util/List;
++    move v1, v0
++
++    :goto_2
++    invoke-static {v2, v1}, Lkotlin/collections/CollectionsKt;->take(Ljava/lang/Iterable;I)Ljava/util/List;
+ 
+     move-result-object v12
+ 
++    .line 121
++    .local v12, "candidates":Ljava/util/List;
+     iget-boolean v1, v7, Lcom/ferrous/music/WaveBuffer;->active:Z
+ 
+     if-eqz v1, :cond_5
+@@ -2962,11 +2932,11 @@
+     return-void
+ 
+     .line 118
+-    .end local v11
+-    .end local v12
++    .end local v11    # "useTiers":Z
++    .end local v12    # "candidates":Ljava/util/List;
+     .end local v13    # "token":J
+     :cond_6
+-    :goto_1
++    :goto_3
+     invoke-virtual/range {p0 .. p0}, Lcom/ferrous/music/WaveBuffer;->cancel()V
+ 
+     return-void
+@@ -3005,7 +2975,7 @@
+ 
+     const/4 v1, 0x2
+ 
+-    if-lt v0, v1, :cond_0
++    if-ne v0, v1, :cond_0
+ 
+     const/4 v0, 0x1
+ 
+--- a/latest/smali_classes3/com/ferrous/music/Preferences.smali
++++ b/latest/smali_classes3/com/ferrous/music/Preferences.smali
+@@ -423,32 +423,39 @@
+ 
+     move-result v1
+ 
+-    if-eqz v1, :cond_2
+-
+-    const-string v1, "auto"
++    if-eqz v1, :return_value
++
++    const-string v1, "aggressive"
+ 
+     invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v2
+ 
+-    if-eqz v2, :cond_1
+-
+-    const-string v0, "aggressive"
+-
+-    goto :goto_0
+-
+-    :cond_1
+-    const-string v1, "next"
++    if-nez v2, :auto
++
++    const-string v1, "moderate"
+ 
+     invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v2
+ 
+-    if-eqz v2, :cond_2
+-
+-    const-string v0, "adaptive"
+-
+-    :cond_2
+-    :goto_0
++    if-nez v2, :auto
++
++    const-string v1, "adaptive"
++
++    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++
++    move-result v2
++
++    if-eqz v2, :return_value
++
++    const-string v0, "next"
++
++    goto :return_value
++
++    :auto
++    const-string v0, "auto"
++
++    :return_value
+     return-object v0
+ .end method
+--- a/latest/smali_classes3/com/ferrous/music/MainActivity.smali
++++ b/latest/smali_classes3/com/ferrous/music/MainActivity.smali
+@@ -20128,7 +20128,7 @@
+ 
+     const-string v5, "wave_prefetch"
+ 
+-    const-string v6, "aggressive"
++    const-string v6, "auto"
+ 
+     invoke-static {v5, v6}, Lkotlin/TuplesKt;->to(Ljava/lang/Object;Ljava/lang/Object;)Lkotlin/Pair;
+ 
+@@ -65929,13 +65929,11 @@
+     nop
+ 
+     .line 3776
+-    const/4 v0, 0x4
+-
+-    new-array v0, v0, [Lkotlin/Pair;
+-
+-    const-string v1, "aggressive"
+-
+-    const-string v2, "Aggressive (recommended)"
++    new-array v0, v7, [Lkotlin/Pair;
++
++    const-string v1, "auto"
++
++    const-string v2, "Tiered preloading on unmetered networks"
+ 
+     invoke-static {v1, v2}, Lkotlin/TuplesKt;->to(Ljava/lang/Object;Ljava/lang/Object;)Lkotlin/Pair;
+ 
+@@ -65943,9 +65941,9 @@
+ 
+     aput-object v1, v0, v22
+ 
+-    const-string v1, "moderate"
+-
+-    const-string v2, "Moderate"
++    const-string v1, "next"
++
++    const-string v2, "Next song intro only"
+ 
+     invoke-static {v1, v2}, Lkotlin/TuplesKt;->to(Ljava/lang/Object;Ljava/lang/Object;)Lkotlin/Pair;
+ 
+@@ -65955,9 +65953,9 @@
+ 
+     aput-object v1, v0, v2
+ 
+-    const-string v1, "adaptive"
+-
+-    const-string v2, "Adaptive (saves battery & data)"
++    const-string v1, "off"
++
++    const-string v2, "Off"
+ 
+     invoke-static {v1, v2}, Lkotlin/TuplesKt;->to(Ljava/lang/Object;Ljava/lang/Object;)Lkotlin/Pair;
+ 
+@@ -65967,28 +65965,16 @@
+ 
+     aput-object v1, v0, v2
+ 
+-    const-string v1, "off"
+-
+-    const-string v2, "Off"
+-
+-    invoke-static {v1, v2}, Lkotlin/TuplesKt;->to(Ljava/lang/Object;Ljava/lang/Object;)Lkotlin/Pair;
+-
+-    move-result-object v1
+-
+-    const/4 v2, 0x3
+-
+-    aput-object v1, v0, v2
+-
+     invoke-static {v0}, Lkotlin/collections/CollectionsKt;->listOf([Ljava/lang/Object;)Ljava/util/List;
+ 
+     move-result-object v5
+ 
+     .line 3775
+-    const-string v2, "Play next preparation"
++    const-string v2, "Prepare upcoming songs"
+ 
+     const-string v3, "wave_prefetch"
+ 
+-    const-string v4, "aggressive"
++    const-string v4, "auto"
+ 
+     move-object/from16 v0, p0
+ 
+@@ -66023,7 +66009,7 @@
+ 
+     const/4 v8, 0x0
+ 
+-    const-string v2, "Aggressive prioritises the next 8 songs and prepares up to 32 upcoming songs (64 MB per window). Moderate prepares 9 songs. Adaptive prepares up to 3 or one intro on metered / low battery. Temporary cache only; Data Saver, power saver, heat or buffering can pause preparation."
++    const-string v2, "Wave targets 20% for songs 1\u20133, 10% for 4\u20136, and 5% for 7\u20139. Metered networks use a single intro of up to 512 KB. Data Saver, battery saver, or buffering can pause preloading."
+ 
+     const/16 v3, 0xd
+ 
+--- a/latest/smali_classes3/com/ferrous/music/FailureRecoveryTask.smali
++++ /dev/null
+@@ -1,39 +0,0 @@
+-.class public final Lcom/ferrous/music/FailureRecoveryTask;
+-.super Ljava/lang/Object;
+-
+-# interfaces
+-.implements Ljava/lang/Runnable;
+-
+-
+-# instance fields
+-.field private final service:Lcom/ferrous/music/PlaybackService;
+-
+-.field private final stamp:I
+-
+-
+-# direct methods
+-.method public constructor <init>(Lcom/ferrous/music/PlaybackService;I)V
+-    .locals 0
+-
+-    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+-
+-    iput-object p1, p0, Lcom/ferrous/music/FailureRecoveryTask;->service:Lcom/ferrous/music/PlaybackService;
+-
+-    iput p2, p0, Lcom/ferrous/music/FailureRecoveryTask;->stamp:I
+-
+-    return-void
+-.end method
+-
+-
+-# virtual methods
+-.method public run()V
+-    .locals 2
+-
+-    iget-object v0, p0, Lcom/ferrous/music/FailureRecoveryTask;->service:Lcom/ferrous/music/PlaybackService;
+-
+-    iget v1, p0, Lcom/ferrous/music/FailureRecoveryTask;->stamp:I
+-
+-    invoke-virtual {v0, v1}, Lcom/ferrous/music/PlaybackService;->runFailureRecovery(I)V
+-
+-    return-void
+-.end method
+--- a/latest/smali_classes3/com/ferrous/music/ManualResolveRetryTask.smali
++++ /dev/null
+@@ -1,51 +0,0 @@
+-.class public final Lcom/ferrous/music/ManualResolveRetryTask;
+-.super Ljava/lang/Object;
+-
+-# interfaces
+-.implements Ljava/lang/Runnable;
+-
+-
+-# instance fields
+-.field private final position:J
+-
+-.field private final service:Lcom/ferrous/music/PlaybackService;
+-
+-.field private final stamp:I
+-
+-.field private final track:Lcom/ferrous/music/Track;
+-
+-
+-# direct methods
+-.method public constructor <init>(Lcom/ferrous/music/PlaybackService;Lcom/ferrous/music/Track;IJ)V
+-    .locals 0
+-
+-    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+-
+-    iput-object p1, p0, Lcom/ferrous/music/ManualResolveRetryTask;->service:Lcom/ferrous/music/PlaybackService;
+-
+-    iput-object p2, p0, Lcom/ferrous/music/ManualResolveRetryTask;->track:Lcom/ferrous/music/Track;
+-
+-    iput p3, p0, Lcom/ferrous/music/ManualResolveRetryTask;->stamp:I
+-
+-    iput-wide p4, p0, Lcom/ferrous/music/ManualResolveRetryTask;->position:J
+-
+-    return-void
+-.end method
+-
+-
+-# virtual methods
+-.method public run()V
+-    .locals 5
+-
+-    iget-object v0, p0, Lcom/ferrous/music/ManualResolveRetryTask;->service:Lcom/ferrous/music/PlaybackService;
+-
+-    iget-object v1, p0, Lcom/ferrous/music/ManualResolveRetryTask;->track:Lcom/ferrous/music/Track;
+-
+-    iget v2, p0, Lcom/ferrous/music/ManualResolveRetryTask;->stamp:I
+-
+-    iget-wide v3, p0, Lcom/ferrous/music/ManualResolveRetryTask;->position:J
+-
+-    invoke-virtual/range {v0 .. v4}, Lcom/ferrous/music/PlaybackService;->runManualResolveRetry(Lcom/ferrous/music/Track;IJ)V
+-
+-    return-void
+-.end method
+--- a/latest/smali_classes3/com/ferrous/music/WavePreparation.smali
++++ /dev/null
+@@ -1,387 +0,0 @@
+-.class public final Lcom/ferrous/music/WavePreparation;
+-.super Ljava/lang/Object;
+-
+-
+-# direct methods
+-.method public static budget(I)J
+-    .locals 2
+-
+-    const/4 v0, 0x4
+-
+-    if-ne p0, v0, :cond_0
+-
+-    const-wide/32 v0, 0x4000000
+-
+-    return-wide v0
+-
+-    :cond_0
+-    const/4 v0, 0x3
+-
+-    if-ne p0, v0, :cond_1
+-
+-    const-wide/32 v0, 0x2000000
+-
+-    return-wide v0
+-
+-    :cond_1
+-    const/4 v0, 0x2
+-
+-    if-ne p0, v0, :cond_2
+-
+-    const-wide/32 v0, 0x400000
+-
+-    return-wide v0
+-
+-    :cond_2
+-    const-wide/32 v0, 0x80000
+-
+-    return-wide v0
+-.end method
+-
+-.method public static effectiveMode(Landroid/content/Context;I)I
+-    .locals 8
+-
+-    const/4 v0, 0x0
+-
+-    if-eqz p1, :cond_6
+-
+-    :try_start_0
+-    const-string v1, "streaming"
+-
+-    invoke-static {v1}, Lcom/ferrous/music/CloudStudio;->allowed(Ljava/lang/String;)Z
+-
+-    move-result v1
+-
+-    if-eqz v1, :cond_6
+-
+-    new-instance v1, Lcom/ferrous/music/Preferences;
+-
+-    invoke-direct {v1, p0}, Lcom/ferrous/music/Preferences;-><init>(Landroid/content/Context;)V
+-
+-    const-string v2, "battery_saver"
+-
+-    invoke-virtual {v1, v2, v0}, Lcom/ferrous/music/Preferences;->enabled(Ljava/lang/String;Z)Z
+-
+-    move-result v2
+-
+-    if-nez v2, :cond_6
+-
+-    const-string v2, "wave_prefetch"
+-
+-    const-string v3, "aggressive"
+-
+-    invoke-virtual {v1, v2, v3}, Lcom/ferrous/music/Preferences;->value(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+-
+-    move-result-object v1
+-
+-    const-string v2, "off"
+-
+-    invoke-virtual {v2, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+-
+-    move-result v2
+-
+-    if-nez v2, :cond_6
+-
+-    const-class v2, Landroid/os/PowerManager;
+-
+-    invoke-virtual {p0, v2}, Landroid/content/Context;->getSystemService(Ljava/lang/Class;)Ljava/lang/Object;
+-
+-    move-result-object v2
+-
+-    check-cast v2, Landroid/os/PowerManager;
+-
+-    if-eqz v2, :cond_0
+-
+-    invoke-virtual {v2}, Landroid/os/PowerManager;->isPowerSaveMode()Z
+-
+-    move-result v4
+-
+-    if-nez v4, :cond_6
+-
+-    sget v4, Landroid/os/Build$VERSION;->SDK_INT:I
+-
+-    const/16 v5, 0x1d
+-
+-    if-lt v4, v5, :cond_0
+-
+-    invoke-virtual {v2}, Landroid/os/PowerManager;->getCurrentThermalStatus()I
+-
+-    move-result v4
+-
+-    const/4 v5, 0x3
+-
+-    if-ge v4, v5, :cond_6
+-
+-    :cond_0
+-    const/4 v2, 0x1
+-
+-    if-eq p1, v2, :cond_5
+-
+-    const-class v4, Landroid/os/BatteryManager;
+-
+-    invoke-virtual {p0, v4}, Landroid/content/Context;->getSystemService(Ljava/lang/Class;)Ljava/lang/Object;
+-
+-    move-result-object v4
+-
+-    check-cast v4, Landroid/os/BatteryManager;
+-
+-    const/16 v5, 0x64
+-
+-    const/4 v6, 0x0
+-
+-    if-eqz v4, :cond_1
+-
+-    const/4 v5, 0x4
+-
+-    invoke-virtual {v4, v5}, Landroid/os/BatteryManager;->getIntProperty(I)I
+-
+-    move-result v5
+-
+-    invoke-virtual {v4}, Landroid/os/BatteryManager;->isCharging()Z
+-
+-    move-result v6
+-
+-    if-nez v6, :cond_1
+-
+-    if-lt v5, v2, :cond_1
+-
+-    const/16 v7, 0x10
+-
+-    if-lt v5, v7, :cond_5
+-
+-    :cond_1
+-    invoke-virtual {v3, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+-
+-    move-result v3
+-
+-    if-eqz v3, :cond_2
+-
+-    const/4 v0, 0x4
+-
+-    return v0
+-
+-    :cond_2
+-    const-string v3, "moderate"
+-
+-    invoke-virtual {v3, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+-
+-    move-result v3
+-
+-    if-eqz v3, :cond_3
+-
+-    const/4 v0, 0x3
+-
+-    return v0
+-
+-    :cond_3
+-    if-nez v6, :cond_4
+-
+-    const/16 v3, 0x23
+-
+-    if-lt v5, v3, :cond_5
+-
+-    :cond_4
+-    const/4 v0, 0x2
+-
+-    return v0
+-
+-    :cond_5
+-    const/4 v0, 0x1
+-
+-    return v0
+-    :try_end_0
+-    .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_0} :catch_0
+-
+-    :catch_0
+-    move-exception v1
+-
+-    :cond_6
+-    const/4 v0, 0x0
+-
+-    return v0
+-.end method
+-
+-.method public static limit(I)I
+-    .locals 1
+-
+-    const/4 v0, 0x4
+-
+-    if-ne p0, v0, :cond_0
+-
+-    const/16 v0, 0x20
+-
+-    return v0
+-
+-    :cond_0
+-    const/4 v0, 0x3
+-
+-    if-ne p0, v0, :cond_1
+-
+-    const/16 v0, 0x9
+-
+-    return v0
+-
+-    :cond_1
+-    const/4 v0, 0x2
+-
+-    if-ne p0, v0, :cond_2
+-
+-    const/4 v0, 0x3
+-
+-    return v0
+-
+-    :cond_2
+-    const/4 v0, 0x1
+-
+-    return v0
+-.end method
+-
+-.method public static steps(Ljava/util/List;I)Ljava/util/List;
+-    .locals 8
+-
+-    const/4 v0, 0x3
+-
+-    if-ne p1, v0, :cond_0
+-
+-    sget-object v0, Lcom/ferrous/music/WavePlan;->INSTANCE:Lcom/ferrous/music/WavePlan;
+-
+-    const/4 v1, 0x1
+-
+-    invoke-virtual {v0, p0, v1}, Lcom/ferrous/music/WavePlan;->steps(Ljava/util/List;Z)Ljava/util/List;
+-
+-    move-result-object v0
+-
+-    return-object v0
+-
+-    :cond_0
+-    const/4 v0, 0x1
+-
+-    if-ne p1, v0, :cond_1
+-
+-    sget-object v0, Lcom/ferrous/music/WavePlan;->INSTANCE:Lcom/ferrous/music/WavePlan;
+-
+-    const/4 v1, 0x0
+-
+-    invoke-virtual {v0, p0, v1}, Lcom/ferrous/music/WavePlan;->steps(Ljava/util/List;Z)Ljava/util/List;
+-
+-    move-result-object v0
+-
+-    return-object v0
+-
+-    :cond_1
+-    invoke-static {p1}, Lcom/ferrous/music/WavePreparation;->limit(I)I
+-
+-    move-result v1
+-
+-    invoke-interface {p0}, Ljava/util/List;->size()I
+-
+-    move-result v2
+-
+-    invoke-static {v1, v2}, Ljava/lang/Math;->min(II)I
+-
+-    move-result v1
+-
+-    new-instance v0, Ljava/util/ArrayList;
+-
+-    invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V
+-
+-    const/4 v2, 0x4
+-
+-    if-ne p1, v2, :cond_5
+-
+-    const/4 v3, 0x0
+-
+-    :goto_0
+-    if-ge v3, v1, :cond_2
+-
+-    const/16 v4, 0x8
+-
+-    if-ge v3, v4, :cond_2
+-
+-    invoke-interface {p0, v3}, Ljava/util/List;->get(I)Ljava/lang/Object;
+-
+-    move-result-object v4
+-
+-    new-instance v5, Lcom/ferrous/music/WaveStep;
+-
+-    const/16 v6, -0x64
+-
+-    invoke-direct {v5, v4, v6}, Lcom/ferrous/music/WaveStep;-><init>(Ljava/lang/Object;I)V
+-
+-    invoke-virtual {v0, v5}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+-
+-    add-int/lit8 v3, v3, 0x1
+-
+-    goto :goto_0
+-
+-    :cond_2
+-    const/4 v3, 0x0
+-
+-    :goto_1
+-    if-ge v3, v1, :cond_7
+-
+-    const/4 v4, 0x3
+-
+-    if-ge v3, v4, :cond_3
+-
+-    const/16 v6, 0x3c
+-
+-    goto :goto_2
+-
+-    :cond_3
+-    const/16 v4, 0x8
+-
+-    if-ge v3, v4, :cond_4
+-
+-    const/16 v6, 0x23
+-
+-    goto :goto_2
+-
+-    :cond_4
+-    const/4 v6, 0x5
+-
+-    :goto_2
+-    invoke-interface {p0, v3}, Ljava/util/List;->get(I)Ljava/lang/Object;
+-
+-    move-result-object v4
+-
+-    new-instance v5, Lcom/ferrous/music/WaveStep;
+-
+-    invoke-direct {v5, v4, v6}, Lcom/ferrous/music/WaveStep;-><init>(Ljava/lang/Object;I)V
+-
+-    invoke-virtual {v0, v5}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+-
+-    add-int/lit8 v3, v3, 0x1
+-
+-    goto :goto_1
+-
+-    :cond_5
+-    const/4 v3, 0x0
+-
+-    :goto_3
+-    if-ge v3, v1, :cond_7
+-
+-    const/4 v6, 0x5
+-
+-    if-nez v3, :cond_6
+-
+-    const/16 v6, 0xa
+-
+-    :cond_6
+-    invoke-interface {p0, v3}, Ljava/util/List;->get(I)Ljava/lang/Object;
+-
+-    move-result-object v4
+-
+-    new-instance v5, Lcom/ferrous/music/WaveStep;
+-
+-    invoke-direct {v5, v4, v6}, Lcom/ferrous/music/WaveStep;-><init>(Ljava/lang/Object;I)V
+-
+-    invoke-virtual {v0, v5}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+-
+-    add-int/lit8 v3, v3, 0x1
+-
+-    goto :goto_3
+-
+-    :cond_7
+-    return-object v0
+-.end method
