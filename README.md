@@ -3,7 +3,7 @@
 </p>
 <h2 align="center"><a href="https://ferrous-music.vercel.app/#download">Visit Ferrous &amp; download for Android ↗</a></h2>
 <p align="center">
-  <a href="https://pub-b4e24f88af5a4beea6c636971c684724.r2.dev/Ferrous-1.32.1-arm64.apk"><img alt="Download ARM64 APK 1.32.1" src="https://img.shields.io/badge/ARM64_APK-1.32.1-cbb4f6?style=for-the-badge&amp;logo=android&amp;logoColor=3DDC84"></a>
+  <a href="https://pub-b4e24f88af5a4beea6c636971c684724.r2.dev/Ferrous-1.32.7-arm64.apk"><img alt="Download ARM64 APK 1.32.7" src="https://img.shields.io/badge/ARM64_APK-1.32.7-cbb4f6?style=for-the-badge&amp;logo=android&amp;logoColor=3DDC84"></a>
   <a href="https://github.com/be-four/ferrous/releases/tag/v1.30.0"><img alt="Previous GitHub prerelease" src="https://img.shields.io/badge/GitHub-Previous_release-ffd1b1?style=for-the-badge&amp;logo=github"></a>
   <a href="https://github.com/be-four/ferrous/actions/workflows/build-apk.yml"><img alt="Android build status" src="https://github.com/be-four/ferrous/actions/workflows/build-apk.yml/badge.svg?branch=main"></a>
 </p>
@@ -11,7 +11,7 @@
 
 **Ferrous is an independent Android music player.** Start a mix around a favourite artist, follow the lyrics as a song plays, or take a collection offline. Your library brings downloaded tracks, on-device audio, playlists and listening history together.
 
-> **Which version should I use?** The website serves the developer-supplied **1.32.1 ARM64 APK** (Member Passes release). It is a separately signed build; Android may require a fresh install if you have an earlier differently signed app. The screenshots below show 1.30.0. The source on `main` builds from **1.25.0** with subsequent changes, including local Wrapped. The 1.30.0 tag records distribution of a prebuilt APK. Building that tag will produce a different app.
+> **Which version should I use?** The website serves the developer-supplied **1.32.7 ARM64 APK** (Member Passes and playback restoration release). It is a separately signed build; Android may require a fresh install if you have an earlier differently signed app. The screenshots below show 1.30.0. The source on `main` builds from **1.25.0** with subsequent changes, including local Wrapped. The 1.30.0 tag records distribution of a prebuilt APK. Building that tag will produce a different app.
 
 ## Tour
 
@@ -119,7 +119,7 @@ PYTHONPATH=app/src/main/python python3.12 -m unittest discover -s tests -p 'test
 node --test tests/*.test.cjs
 ```
 
-Download the [APK](https://pub-b4e24f88af5a4beea6c636971c684724.r2.dev/Ferrous-1.32.1-arm64.apk). Its SHA-256 is `5a0f12b996e5fc33ff086808aa0585f7509418f5c611f14b0804d444fa7f5a43`. Compare with `sha256sum Ferrous-1.32.1-arm64.apk` before installing.
+Download the [APK](https://pub-b4e24f88af5a4beea6c636971c684724.r2.dev/Ferrous-1.32.7-arm64.apk). Its SHA-256 is `d27b1371918b827a9f6d2aad8ade94742796297138fb89a6c8a946131e85027d`. Compare with `sha256sum Ferrous-1.32.7-arm64.apk` before installing.
 
 </details>
 
