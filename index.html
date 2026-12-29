@@ -342,8 +342,9 @@ body.reduced #wave .wave-scene{height:clamp(210px,40vh,390px)}
 
   video.className = 'hero-film';
   const wideFrame = matchMedia('(min-width: 761px)').matches;
-  const filmSource = wideFrame ? '/ferrous-hero-wide.mp4' : '/ferrous-hero.mp4';
-  video.poster = wideFrame ? '/ferrous-hero-wide.webp' : '/ferrous-hero.webp';
+  const swapped = new URLSearchParams(location.search).get('hero') === 'swap';
+  const filmSource = swapped ? 'https://pub-b4e24f88af5a4beea6c636971c684724.r2.dev/Ferrous-Studio.mp4' : (wideFrame ? '/ferrous-hero-wide.mp4' : '/ferrous-hero.mp4');
+  video.poster = swapped ? '/showcase.webp' : (wideFrame ? '/ferrous-hero-wide.webp' : '/ferrous-hero.webp');
   video.muted = true;
   video.defaultMuted = true;
   video.loop = true;
@@ -409,6 +410,10 @@ body.reduced #wave .wave-scene{height:clamp(210px,40vh,390px)}
 (() => {
   const video = document.querySelector('.ferrous-film video');
   const sound = document.querySelector('.ferrous-sound');
+  if (new URLSearchParams(location.search).get('hero') === 'swap') {
+    video.poster = '/ferrous-hero.webp';
+    video.src = '/ferrous-swap.mp4';
+  }
   let visible = false;
   let playbackNeedsTap = false;
   const updateButton = () => {
