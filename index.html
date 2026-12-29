@@ -300,8 +300,8 @@ body.reduced #wave .wave-scene{height:clamp(210px,40vh,390px)}
 </style><link rel="stylesheet" href="/membership.css"/><style id="hero-film-style">
 #hero .hero-film-toggle[hidden]{display:none}
 #hero.hero-with-film{position:relative;isolation:isolate;background:#171121;color:#fff}
-#hero.hero-with-film .hero-film{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 50%;pointer-events:none;z-index:0}
-#hero.hero-with-film::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,#120d1bef 0%,#120d1bd6 33%,#120d1b68 67%,#120d1b35),linear-gradient(0deg,#120d1bd9,transparent 38%)}
+#hero.hero-with-film .hero-film{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 50%;pointer-events:none;z-index:0}
+#hero.hero-with-film::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,#120d1bf0 0%,#120d1bdc 32%,#120d1b21 60%,#120d1b12),linear-gradient(0deg,#120d1bd9,transparent 38%)}
 #hero.hero-with-film .hero-layout{position:relative;z-index:2;grid-template-columns:1fr}
 #hero.hero-with-film .hero-art{display:none}
 #hero.hero-with-film .hero-copy{justify-self:start}
@@ -341,7 +341,9 @@ body.reduced #wave .wave-scene{height:clamp(210px,40vh,390px)}
   let pausedByVisitor = false;
 
   video.className = 'hero-film';
-  video.poster = '/ferrous-hero.webp';
+  const wideFrame = matchMedia('(min-width: 761px)').matches;
+  const filmSource = wideFrame ? '/ferrous-hero-wide.mp4' : '/ferrous-hero.mp4';
+  video.poster = wideFrame ? '/ferrous-hero-wide.webp' : '/ferrous-hero.webp';
   video.muted = true;
   video.defaultMuted = true;
   video.loop = true;
@@ -350,7 +352,7 @@ body.reduced #wave .wave-scene{height:clamp(210px,40vh,390px)}
 
   const sync = () => {
     if (visible && !document.hidden && !pausedByVisitor && !motionPreference.matches) {
-      if (!video.getAttribute('src')) video.src = '/ferrous-hero.mp4';
+      if (!video.getAttribute('src')) video.src = filmSource;
       video.play().catch(() => {});
     } else {
       video.pause();
@@ -367,7 +369,7 @@ body.reduced #wave .wave-scene{height:clamp(210px,40vh,390px)}
       return;
     }
     pausedByVisitor = false;
-    if (!video.getAttribute('src')) video.src = '/ferrous-hero.mp4';
+    if (!video.getAttribute('src')) video.src = filmSource;
     video.play().catch(() => {});
   });
   video.addEventListener('play', updateToggle);
