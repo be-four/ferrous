@@ -396,8 +396,8 @@ body.reduced #wave .wave-scene{height:clamp(210px,40vh,390px)}
 <div class="screen-unit" data-name="home"><div class="screen-back"><svg viewbox="0 0 436 302"><use href="#mark"></use></svg></div><div class="edge"></div><div class="screen-front"><svg aria-label="Ferrous home screen" role="img" viewbox="0 0 1080 2223"><use height="100%" href="#shot-home" width="100%"></use></svg></div></div><div class="screen-unit" data-name="player"><div class="screen-back"><svg viewbox="0 0 436 302"><use href="#mark"></use></svg></div><div class="edge"></div><div class="screen-front"><svg aria-label="Ferrous player screen" role="img" viewbox="0 0 1080 2223"><use height="100%" href="#shot-player" width="100%"></use></svg></div></div><div class="screen-unit" data-name="discover"><div class="screen-back"><svg viewbox="0 0 436 302"><use href="#mark"></use></svg></div><div class="edge"></div><div class="screen-front"><svg aria-label="Ferrous discover screen" role="img" viewbox="0 0 1080 2223"><use height="100%" href="#shot-discover" width="100%"></use></svg></div></div><div class="screen-unit" data-name="lyrics"><div class="screen-back"><svg viewbox="0 0 436 302"><use href="#mark"></use></svg></div><div class="edge"></div><div class="screen-front"><svg aria-label="Ferrous lyrics screen" role="img" viewbox="0 0 1080 2223"><use height="100%" href="#shot-lyrics" width="100%"></use></svg></div></div><div class="screen-unit" data-name="search"><div class="screen-back"><svg viewbox="0 0 436 302"><use href="#mark"></use></svg></div><div class="edge"></div><div class="screen-front"><svg aria-label="Ferrous search screen" role="img" viewbox="0 0 1080 2223"><use height="100%" href="#shot-search" width="100%"></use></svg></div></div><div class="screen-unit" data-name="settings"><div class="screen-back"><svg viewbox="0 0 436 302"><use href="#mark"></use></svg></div><div class="edge"></div><div class="screen-front"><svg aria-label="Ferrous settings screen" role="img" viewbox="0 0 1080 2223"><use height="100%" href="#shot-settings" width="100%"></use></svg></div></div>
 <div class="screen-unit" data-name="collection"><div class="screen-back"><svg viewbox="0 0 436 302"><use href="#mark"></use></svg></div><div class="edge"></div><div class="screen-front"><svg aria-label="Daily mix" role="img" viewbox="0 0 1080 2223"><use height="100%" href="#shot-collection" width="100%"></use></svg></div></div><div class="screen-unit" data-name="albums"><div class="screen-back"><svg viewbox="0 0 436 302"><use href="#mark"></use></svg></div><div class="edge"></div><div class="screen-front"><svg aria-label="Albums &amp; genres" role="img" viewbox="0 0 1080 2223"><use height="100%" href="#shot-albums" width="100%"></use></svg></div></div></div><aside aria-hidden="true" class="exhibit-detail"><span class="exhibit-detail-label">DETAIL / 01</span><div class="exhibit-lens"><svg preserveaspectratio="xMidYMid slice" viewbox="0 0 1080 650"><use height="2223" href="#shot-home" width="1080"></use></svg></div><span class="exhibit-detail-note">Personalised collections</span></aside><div aria-hidden="true" class="exhibit-side"><span>SCROLL TO EXPLORE</span><span class="exhibit-meter"><i></i></span></div></div>
 <div class="orbit-controls"><div class="orbit-caption"><strong id="screen-name">Home</strong><p id="screen-detail">Daily mixes and recommendations, based on your listening.</p></div><div class="orbit-buttons" id="orbit-buttons"><button aria-current="true" data-screen="0">01 Home</button><button data-screen="1">02 Now playing</button><button data-screen="2">03 Discover</button><button data-screen="3">04 Lyrics</button><button data-screen="4">05 Search</button><button data-screen="5">06 Settings</button><button data-screen="6">07 Daily mix</button><button data-screen="7">08 Albums &amp; genres</button></div></div></div></div></section>
-<section class="ferrous-film" aria-labelledby="ferrous-film-title">
-  <div><h2 id="ferrous-film-title">Ferrous in motion</h2><button type="button" class="ferrous-sound" aria-controls="ferrous-film-video">Enable sound</button></div>
+<section class="ferrous-film" id="ferrous-film-title" aria-label="Ferrous in motion">
+  <button type="button" class="ferrous-sound" aria-controls="ferrous-film-video">Enable audio</button>
   <video id="ferrous-film-video" muted playsinline loop preload="none" disablepictureinpicture disableremoteplayback width="540" height="960" poster="/showcase.webp" aria-label="Ferrous product showcase">
     <source src="https://pub-b4e24f88af5a4beea6c636971c684724.r2.dev/Ferrous-Studio.mp4" type="video/mp4">
     <source src="/showcase.mp4" type="video/mp4">
@@ -405,12 +405,12 @@ body.reduced #wave .wave-scene{height:clamp(210px,40vh,390px)}
   </video>
 </section>
 <style>
-.ferrous-film{display:grid;grid-template-columns:1fr minmax(0,22rem);align-items:center;gap:clamp(1.5rem,6vw,6rem);width:min(calc(100% - 2rem),70rem);margin:clamp(2rem,7vw,6rem) auto;padding:clamp(1.25rem,5vw,4.5rem);box-sizing:border-box;background:radial-gradient(ellipse at 90% 20%,#4a3a59,#1a1621 70%);color:#f4eafd;border-radius:clamp(1.25rem,4vw,2.5rem)}
-.ferrous-film h2{font-size:clamp(2rem,5vw,4.4rem);line-height:1.05;margin:0 0 .5em;letter-spacing:-.04em}
-.ferrous-sound{font:inherit;font-weight:650;color:#24182d;background:#ead9fa;border:0;border-radius:999px;padding:.65rem 1rem;cursor:pointer}
+.ferrous-film{position:relative;isolation:isolate;display:block;width:100%;height:100svh;min-height:380px;margin:0;overflow:hidden;background:#100d16;scroll-margin-top:var(--nav-h,72px)}
+.ferrous-film video{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none}
+.ferrous-sound{position:absolute;z-index:1;top:clamp(14px,3vw,38px);right:clamp(14px,3vw,48px);min-height:44px;padding:0 18px;border:1px solid #ffffff59;border-radius:999px;background:#20172beb;color:#fff;font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+.ferrous-sound:hover{background:#32213e}
 .ferrous-sound:focus-visible{outline:2px solid white;outline-offset:4px}
-.ferrous-film video{pointer-events:none;display:block;width:100%;height:auto;max-width:22rem;aspect-ratio:9/16;border-radius:1rem;background:#100d16;box-shadow:0 1rem 3rem #0a080b90}
-@media(max-width:700px){.ferrous-film{grid-template-columns:minmax(0,1fr)}.ferrous-film video{justify-self:center}}
+@media(max-width:600px){.ferrous-film{height:auto;min-height:0;aspect-ratio:9/16;scroll-margin-top:60px}}
 </style>
 <script>
 (() => {
@@ -419,7 +419,7 @@ body.reduced #wave .wave-scene{height:clamp(210px,40vh,390px)}
   let visible = false;
   let playbackNeedsTap = false;
   const updateButton = () => {
-    sound.textContent = playbackNeedsTap ? 'Tap to watch' : video.muted ? 'Enable sound' : 'Mute sound';
+    sound.textContent = video.muted || playbackNeedsTap ? 'Enable audio' : 'Mute audio';
   };
   const play = () => {
     video.play().then(() => {
