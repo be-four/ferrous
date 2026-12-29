@@ -332,7 +332,7 @@ body.reduced #wave .wave-scene{height:clamp(210px,40vh,390px)}
 </div></section>
 <script>(() => {
   const hero = document.querySelector('#hero');
-  if (new URLSearchParams(location.search).get('hero') !== 'video') return;
+  if (new URLSearchParams(location.search).get('hero') === 'classic') return;
 
   const video = document.createElement('video');
   const toggle = hero.querySelector('.hero-film-toggle');
