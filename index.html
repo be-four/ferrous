@@ -333,16 +333,32 @@ body.reduced #wave .wave-scene{height:clamp(210px,40vh,390px)}
 (() => {
   const video = document.querySelector('.ferrous-film video');
   const sound = document.querySelector('.ferrous-sound');
-  video.muted = true;
+  let inView = false;
+  let playRequest = 0;
+  let mutedByChoice = false;
+  const setMuted = (muted) => {
+    video.muted = muted;
+    sound.textContent = muted ? 'Enable sound' : 'Mute sound';
+  };
   sound.addEventListener('click', () => {
-    video.muted = !video.muted;
-    sound.textContent = video.muted ? 'Enable sound' : 'Mute sound';
+    mutedByChoice = !video.muted;
+    setMuted(mutedByChoice);
+    if (inView) video.play().catch(() => {});
   });
-  const visibility = new IntersectionObserver(([entry]) => {
-    if (entry.isIntersecting) {
-      video.play().catch(() => {});
-    } else {
+  const visibility = new IntersectionObserver(async ([entry]) => {
+    inView = entry.isIntersecting;
+    const request = ++playRequest;
+    if (!inView) {
       video.pause();
+      return;
+    }
+    setMuted(mutedByChoice);
+    try {
+      await video.play();
+    } catch (error) {
+      if (request !== playRequest || error.name !== 'NotAllowedError') return;
+      setMuted(true);
+      video.play().catch(() => {});
     }
   }, {threshold: 0.25});
   visibility.observe(video);
